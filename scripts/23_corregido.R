@@ -33,6 +33,7 @@
 #
 # Uso: Rscript Rpipe/scripts/23_corregido.R [--ciudades salta,jujuy] [--rg "200,25,3,2,..."]
 #                                            [--config reglas.json]  (el archivo que guarda el visor)
+#                                            [--reporte final_builtup/corrida]  (reporte en otra carpeta, relativa a Rpipe)
 
 Sys.setenv(PROJ_LIB = system.file("proj", package = "terra"),
            PROJ_DATA = system.file("proj", package = "terra"),
@@ -52,6 +53,7 @@ DENS <- file.path(RPIPE, "outputs", "densidad")
 ETQ <- file.path(RPIPE, "outputs", "etiquetas")
 SAL <- file.path(RPIPE, "outputs", "corregido")
 REP <- file.path(RPIPE, "pruebas", "corregido")
+if (!is.na(match("--reporte", args))) REP <- file.path(RPIPE, arg("--reporte", ""))   # otra carpeta de reporte (p. ej. final_builtup/corrida)
 TODAS <- setdiff(sort(list.dirs(DENS, full.names = FALSE, recursive = FALSE)), revisados(RPIPE))   # sin los perimetros revisados (paso 24), que se corren nombrandolos
 CIUDADES <- if (is.na(match("--ciudades", args))) TODAS else strsplit(arg("--ciudades", ""), ",")[[1]]
 MIN_CIUDAD <- 0.10
