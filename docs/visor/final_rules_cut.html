@@ -208,6 +208,7 @@ body.modo-reglas .solo-tests { display: none; }
           <button data-v="0">Built / not built</button><button data-v="1">What the next rule sees</button><button data-v="2">Which rule changed it</button>
         </div>
         <label class="chk" style="margin:8px 0 0"><input type="checkbox" id="r-rc"> recompute the city from built-up after each rule (Angel rule)</label>
+        <label class="chk" style="margin:4px 0 0"><input type="checkbox" id="r-pref"> density cuts fixed on 2022: each percentile becomes one density value (persons / km² urbanized, the city's 2022 tracts), the same in every year and every rule</label>
         <p class="ayuda" id="etapa-ayuda" style="margin:6px 0 0"></p></div>
       <div class="regla" id="rb-0"><h4><label><input type="checkbox" id="on0"><b>0</b>Overture: remove noise, fill infrastructure</label></h4>
         <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="r-op"> remove built-up in protected areas</label>
@@ -216,8 +217,10 @@ body.modo-reglas .solo-tests { display: none; }
         <label class="chk" style="margin:0 0 4px 22px"><input type="checkbox" id="r-otc"> when they touch the city that year</label>
         <div id="rc-0b" style="margin-left:22px"></div>
         <label class="chk" style="margin:0 0 8px"><input type="checkbox" id="r-ofp"> parks, squares, pitches and cemeteries count as urban</label>
+        <label class="chk" style="margin:0 0 8px"><input type="checkbox" id="r-ofh"> before 2020, Overture only removes and dates airports: no fill by today's buildings or public space</label>
         <p class="ayuda" id="r0-ayuda" style="margin-top:-2px">Overture Maps describes today (2022–2025). It is used in one direction only: land that is water, protected, farmland, or has no building today was not built in 1990 either. Removing applies to every year. Crops, no-building and roads only act outside the city and in tracts below the chosen density percentile: in dense fabric a 30 m pixel mixes street and houses.</p></div>
       <div class="regla" id="rb-1"><h4><label><input type="checkbox" id="on1"><b>1</b>Edge ring</label></h4>
+        <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="r-r1m"> part of rule 2: only a no-fill zone of this width along the city edge, no step of its own (the recomputed city already has Angel's 100 m fringe)</label>
         <div id="rc-1"></div>
         <p class="ayuda" style="margin-top:-4px">Open land this close to the city edge stays fringe and is never filled. The ring can also discount scattered built-up near the edge: pixels with little built-up around them. Off, or 0 m: no ring, all open land of the city is treated as inside.</p></div>
       <div class="regla" id="rb-2"><h4><label><input type="checkbox" id="on2"><b>2</b>Fill open land inside</label></h4>
@@ -228,6 +231,7 @@ body.modo-reglas .solo-tests { display: none; }
           <button data-v="piso">Percentile floor</button><button data-v="tope">Dwelling cap</button><button data-v="huella">Footprint cap</button>
         </div>
         <div id="rc-3"></div>
+        <label class="chk" style="margin:-4px 0 6px"><input type="checkbox" id="r-r3ed"> only trim pixels with no building today (keeps factories, warehouses, universities)</label>
         <p class="ayuda" id="r3-ayuda" style="margin-top:-4px"></p></div>
       <div class="regla" id="rb-aj"><h4>Save these settings</h4>
         <div style="display:flex;gap:8px;margin-bottom:6px"><button class="ir" id="aj-json">Download settings (.json)</button><button class="ir" id="aj-cmd">Copy command for step 23</button></div>
@@ -734,7 +738,7 @@ const RG = { "0b": ["oab"], 0: ["oa", "oc", "os", "oct", "oq", "ofe"], 1: ["D", 
 st.r = { D: 200, E: 0, p2: 25, tam: 3, gap: 2, p2b: 50, tamb: 4, p2t: 75, on1: true, on2: true, on3: true, modo: "tope",
          p3t: 25, p3: 10, k: 1, S: 80, fuera: true,
          on0: true, oa: 50, op: true, oc: 1, os: 60, oct: 30, oq: 50, ofa: true, ofp: true, ofe: 30, pf: 90, sx: 10, oab: 2, otc: true };
-st.edOn = false; st.edOpac = 0.7; st.vb = 0; st.etapa = 4; st.r.rc = true;
+st.edOn = false; st.edOpac = 0.7; st.vb = 0; st.etapa = 4; st.r.rc = true; st.r.ofh = true; st.r.r1m = true; st.r.r3ed = true; st.r.pref = true;
 // reclasificacion final: cada clase de las reglas pasa a urbanizado, franja, abierto capturado o nada
 st.anio = 1990;
 let mPrevio = "t1";
@@ -1042,6 +1046,23 @@ function ciudadDe(X, E, ch) {
     for (let i = 0; i < X.n; i++) E[i] = c[i] ? E[i] | EC : E[i] & ~EC;
   } else if (ch) for (let i = 0; i < X.n; i++) if (ch[i] === K.of || ch[i] === K.rf) E[i] |= EC;
 }
+// cortes de densidad: percentil de los radios de cada capa (como antes), o valores fijos sacados de
+// los radios de 2022 de la ciudad del paso 11 (st.r.pref), los mismos en todos los anios y reglas
+const REFD = {};
+function refDe(slug) {
+  if (REFD[slug]) return REFD[slug];
+  const Y = RADIOS[slug] && RADIOS[slug][2020];
+  if (!Y) return null;
+  const du = [], db = [];
+  for (let j = 0; j < Y.dens.length; j++) {
+    const u = Y.construido[j] + Y.abierto[j];
+    if (u > 0 && u >= MIN_CIUDAD * Y.area[j] && Y.dens[j] >= 0) du.push(Y.dens[j]);
+    if (Y.construido[j] > 0 && u >= MIN_CIUDAD * Y.area[j]) db.push(Y.personas[j] / Y.construido[j]);
+  }
+  return REFD[slug] = { du, db };
+}
+function corteD(X, univ, p) { const R = st.r.pref && refDe(X.slug); return percentilV(R ? R.du : univ, p); }
+function corteB(X, univ, p) { const R = st.r.pref && refDe(X.slug); return percentilV(R ? R.db : univ, p); }
 const BASE = {};
 function baseDe(slug, anio) {
   const k = slug + anio;
@@ -1100,16 +1121,18 @@ function regla0(X, P) {
   const { n, rid, O } = X, E = P.E.slice(), ch = new Uint8Array(n), R = { E, ch, dq: Infinity, d2o: 0, act: null };
   if (!O || !st.r.on0) return R;
   const D0 = densidadE(X, i => P.E[i] & EC);
-  R.dq = st.r.oq >= 100 ? Infinity : percentilV(D0.univ, st.r.oq);
-  R.d2o = st.r.p2 === 0 ? 0 : percentilV(D0.univ, st.r.p2);
+  R.dq = st.r.oq >= 100 ? Infinity : corteD(X, D0.univ, st.r.oq);
+  R.d2o = st.r.p2 === 0 ? 0 : corteD(X, D0.univ, st.r.p2);
   const act = R.act = aerActivoE(X, P.E);
+  const soloAer = st.r.ofh && X.anio < 2020;   // los edificios y espacios publicos de hoy no estaban necesariamente antes
+  const aer = i => act && (O.fl[i] & 2) && act[O.ac[i]];
   let alguno = false;
   for (let i = 0; i < n; i++) {
     const e = P.E[i], d = D0.dens[rid[i]];
     if (e & EB) {
       const o = ovQuita(O, i, 0, !(e & EC) || d < 0 || d < R.dq);
       if (o) { E[i] = (e & ~EB) | EL; ch[i] = K[o]; alguno = true; }
-    } else if ((e & EC) ? ovLlena(O, i, d >= 0 && d >= R.d2o, act) : act && (O.fl[i] & 2) && act[O.ac[i]]) {
+    } else if ((e & EC) && !soloAer ? ovLlena(O, i, d >= 0 && d >= R.d2o, act) : aer(i)) {
       E[i] = e | EB | EL; ch[i] = K.of; alguno = true;
     }
   }
@@ -1120,7 +1143,7 @@ function regla0(X, P) {
 function regla1(X, P) {
   const { n, w, h, mpx, B0 } = X, E = P.E.slice(), ch = new Uint8Array(n), R = { E, ch, dist: null };
   const Dpx = jD() * 50 / mpx, Ee = eE();
-  if (Dpx <= 0) return R;
+  if (Dpx <= 0 || st.r.r1m) return { E: P.E, ch: null, dist: null };   // fusionada: la franja la marca la regla 2
   const mk = new Uint8Array(n);
   for (let i = 0; i < n; i++) mk[i] = P.E[i] & EC ? 0 : 1;
   const dist = R.dist = edt(mk, w, h);   // pixeles al no-ciudad mas cercano
@@ -1139,9 +1162,20 @@ function regla1(X, P) {
 function regla2(X, P) {
   const { n, w, h, mpx, ha, rid, O, nr } = X, E = P.E.slice(), ch = new Uint8Array(n);
   const D2 = densidadE(X, i => P.E[i] & EC);
-  const d2 = st.r.p2 === 0 ? 0 : percentilV(D2.univ, st.r.p2), dHi = st.r.p2b > 100 ? Infinity : percentilV(D2.univ, st.r.p2b);
-  const dTot = st.r.p2t > 100 ? Infinity : percentilV(D2.univ, st.r.p2t);
-  const R = { E, ch, d2, dHi, dTot, du: D2.univ, patch: null, cubre: null };
+  const d2 = st.r.p2 === 0 ? 0 : corteD(X, D2.univ, st.r.p2), dHi = st.r.p2b > 100 ? Infinity : corteD(X, D2.univ, st.r.p2b);
+  const dTot = st.r.p2t > 100 ? Infinity : corteD(X, D2.univ, st.r.p2t);
+  const R = { E, ch, d2, dHi, dTot, du: D2.univ, patch: null, cubre: null, dist: null };
+  if (st.r.r1m && jD() > 0) {
+    // regla 1 fusionada: lo abierto de la ciudad a <= D m del borde no se rellena (franja)
+    const Dpx = jD() * 50 / mpx, mk0 = new Uint8Array(n);
+    for (let i = 0; i < n; i++) mk0[i] = P.E[i] & EC ? 0 : 1;
+    const dist = R.dist = edt(mk0, w, h);
+    for (let i = 0; i < n; i++) {
+      const e = P.E[i];
+      if ((e & EC) && !(e & EB) && dist[i] <= Dpx) { E[i] = e | EF; if (!(e & EL)) ch[i] = K.rr; }
+    }
+  }
+  const pool = i => (E[i] & EC) && !(E[i] & EB) && !(E[i] & EF);   // abierto de la ciudad, fuera de la franja
   if (!st.r.on2) return R;
   const lim = new Uint8Array(nr), gok = new Uint8Array(nr);
   for (let r = 1; r < nr; r++) {
@@ -1150,7 +1184,6 @@ function regla2(X, P) {
     gok[r] = d >= 0 && (d >= d2 || d >= dTot) ? 1 : 0;
   }
   const agua = i => O && O.ag[i] >= 50;
-  const pool = i => (P.E[i] & EC) && !(P.E[i] & EB) && !(P.E[i] & EF);   // abierto de la ciudad, fuera de la franja
   const mk = new Uint8Array(n);
   for (let i = 0; i < n; i++) mk[i] = pool(i) && !agua(i) ? 1 : 0;
   const Pt = R.patch = parchesDe(mk, w, h);   // lo sacado por la regla 0 cuenta en el tamano del parche, pero no se rellena
@@ -1167,7 +1200,7 @@ function regla2(X, P) {
   }
   let alguno = false;
   for (let i = 0; i < n; i++) {
-    if (!pool(i) || (P.E[i] & EL)) continue;
+    if (!pool(i) || (E[i] & EL)) continue;
     const r = rid[i];
     if (!agua(i) && Pt.lab[i]) {
       const t = Pt.tam[Pt.lab[i]] * ha;
@@ -1184,14 +1217,16 @@ function regla3(X, P) {
   const mk = new Uint8Array(n);
   for (let i = 0; i < n; i++) mk[i] = P.E[i] & EB ? 1 : 0;
   const share = caja(mk, w, h, Math.max(1, Math.round(150 / mpx)));
-  const D3 = densidadE(X, i => P.E[i] & EC), d3t = st.r.p3t >= 100 ? Infinity : percentilV(D3.univ, st.r.p3t);
+  const D3 = densidadE(X, i => P.E[i] & EC), d3t = st.r.p3t >= 100 ? Infinity : corteD(X, D3.univ, st.r.p3t);
   const bC = new Float64Array(nr);
   for (let i = 0; i < n; i++) if ((P.E[i] & EB) && (P.E[i] & EC)) bC[rid[i]]++;
   const db = [];
   for (let r = 1; r < nr; r++) { const j = r - 1, km = D3.u[r] * f; if (bC[r] > 0 && km >= MIN_CIUDAD * Y.area[j]) db.push(Y.personas[j] / (bC[r] * f)); }
-  const d3 = percentilV(db, st.r.p3);
+  const d3 = corteB(X, db, st.r.p3);
   const fuera = st.r.fuera && modo3() !== "piso";
-  const cand = i => { const e = P.E[i]; return (e & EB) && !(e & EL) && B0[i] && ((e & EC) || fuera); };
+  // 2 · solo lo construido de GISD30 que sigue en pie y, con st.r.r3ed, sin edificio hoy (no recorta
+  // fabricas, galpones ni universidades en radios con pocas viviendas)
+  const cand = i => { const e = P.E[i]; return (e & EB) && !(e & EL) && B0[i] && ((e & EC) || fuera) && !(st.r.r3ed && O && O.ed[i] > 0); };
   const hs = new Float64Array(nr * 101), hsn = new Float64Array(nr * 101), fpx = new Float64Array(nr), svc = new Float64Array(nr), tot = new Float64Array(nr), nb = new Float64Array(nr);
   for (let i = 0; i < n; i++) {
     const r = rid[i];
@@ -1237,8 +1272,8 @@ function etapaMemo(key, guarda, fn) {
   if (guarda) { ETAPAS.set(key, v); while (ETAPAS.size > 6) ETAPAS.delete(ETAPAS.keys().next().value); }
   return v;
 }
-const PCLAVES = [["rc"], ["on0", "oa", "op", "oc", "os", "oct", "oq", "ofa", "ofp", "ofe", "p2", "oab", "otc"], ["on1", "D", "E"],
-                 ["on2", "p2", "tam", "gap", "p2b", "tamb", "p2t"], ["on3", "modo", "p3t", "p3", "k", "S", "fuera", "pf", "sx"]];
+const PCLAVES = [["rc"], ["pref", "ofh", "on0", "oa", "op", "oc", "os", "oct", "oq", "ofa", "ofp", "ofe", "p2", "oab", "otc"], ["r1m", "on1", "D", "E"],
+                 ["on2", "p2", "tam", "gap", "p2b", "tamb", "p2t"], ["r3ed", "on3", "modo", "p3t", "p3", "k", "S", "fuera", "pf", "sx"]];
 const pTxt = j => PCLAVES[j].map(c => st.r[c]).join(",");
 function rcalc(slug, anio) {
   const key = `${slug}|${anio}|${JSON.stringify(st.r)}`, guarda = anio === st.anio;
@@ -1270,12 +1305,12 @@ function resumenE(X, ET, guarda) {
   const tipo = { ow: 0, oc: 0, on: 0, od: 0 };
   let oRemOut = 0, oFill = 0, oFill0 = 0, edge = 0, fill = 0, drop = 0, dropOut = 0;
   const fillR = new Float64Array(nr), dropR = new Float64Array(nr), edgeR = new Float64Array(nr), acu = [0, 0, 0, 0];
-  const E0 = ET[0].E, c1 = ET[1].ch, c2 = ET[2].ch, c3 = ET[3].ch, c4 = ET[4].ch;
+  const Z = new Uint8Array(0), E0 = ET[0].E, c1 = ET[1].ch, c2 = ET[2].ch || Z, c3 = ET[3].ch, c4 = ET[4].ch;
   const cls = guarda ? new Uint8Array(n) : null, et = guarda ? new Uint8Array(n) : null;
   for (let i = 0; i < n; i++) {
     const e0 = E0[i], r = rid[i];
     if (O && (e0 & EB)) { const a = e0 & EC ? 0 : 2; acu[a + 1]++; if (O.ed[i] > 0) acu[a]++; }
-    const q1 = c1[i], q2 = c2[i], q3 = c3[i], q4 = c4[i];
+    const q1 = c1[i], q2 = c2.length ? c2[i] : 0, q3 = c3[i], q4 = c4[i];
     if (q1) {
       if (q1 === K.of) { oFill += f; if (!(e0 & EC)) oFill0 += f; }
       else if (e0 & EC) tipo[KN[q1]] += f; else oRemOut += f;
@@ -1370,7 +1405,7 @@ function armarReglas() {
     $("aj-nota").textContent = `Loaded ${f.name}. Every rule now uses its settings.`;
   };
   document.querySelectorAll("#r-etapa button").forEach(b => b.onclick = () => { st.etapa = Number(b.dataset.v); rapido(); });
-  for (const k of ["op", "ofa", "ofp", "otc"]) $("r-" + k).onchange = e => { st.r[k] = e.target.checked; rapido(); };
+  for (const k of ["op", "ofa", "ofp", "otc", "ofh", "r1m", "r3ed", "pref"]) $("r-" + k).onchange = e => { st.r[k] = e.target.checked; pedirRapido(); };
   document.querySelectorAll("#r-modo button").forEach(b => b.onclick = () => { st.r.modo = b.dataset.v; rapido(); });
 }
 function ponerReglasIzq() {
@@ -1386,18 +1421,19 @@ function ponerReglasIzq() {
   $("r-fuera-l").style.display = st.r.modo === "piso" ? "none" : "";
   $("r-fuera").checked = st.r.fuera;
   for (const n of [0, 1, 2, 3]) { $("on" + n).checked = st.r["on" + n]; $("rb-" + n).classList.toggle("off", !st.r["on" + n]); }
-  for (const k of ["op", "ofa", "ofp", "otc"]) $("r-" + k).checked = st.r[k];
+  for (const k of ["op", "ofa", "ofp", "otc", "ofh", "r1m", "r3ed", "pref"]) $("r-" + k).checked = st.r[k];
+  $("dz-E").classList.toggle("apagado", st.r.r1m || st.r.D === 0);
   $("r-rc").checked = st.r.rc;
-  document.querySelectorAll("#r-etapa button").forEach(b => b.classList.toggle("on", Number(b.dataset.v) === st.etapa));
+  document.querySelectorAll("#r-etapa button").forEach(b => { b.classList.toggle("on", Number(b.dataset.v) === st.etapa); if (b.dataset.v === "2") b.textContent = st.r.r1m ? "(Rule 1)" : "Rule 1"; });
   document.querySelectorAll("#r-vb button").forEach(b => b.classList.toggle("on", Number(b.dataset.v) === st.vb));
   $("etapa-ayuda").innerHTML = [
     "The start: GISD30 built-up of the year. The city is " + (st.r.rc ? "recomputed here from built-up with the Angel rule (≥ 25 % built in 1 km², plus 100 m fringe and enclosed open patches under 200 ha, the patches touching the perimeter)" : "the one of step 11") + ".",
     "After rule 0: Overture removed built-up that is not a building and added airports, public space and built-over land. Those pixels are locked. Rule 1 sees this layer" + (st.r.rc ? ", with the city recomputed from it" : "") + ".",
-    "After rule 1: open land within the ring is fringe and will never be filled. Rule 2 sees the rest of the open land of the city.",
+    st.r.r1m ? "Rule 1 is part of rule 2: this layer is the same as after rule 0. The no-fill zone along the edge appears after rule 2." : "After rule 1: open land within the ring is fringe and will never be filled. Rule 2 sees the rest of the open land of the city.",
     "After rule 2: small patches and narrow gaps in dense tracts became built-up. Rule 3 sees this layer" + (st.r.rc ? ", with the city recomputed from it" : "") + ".",
     "After rule 3: the final layer. Built-up of the city = urbanized; open land of the city = fringe (ring) or captured open space."][st.etapa];
   $("dz-tamb").classList.toggle("apagado", st.r.p2b > 100);
-  $("dz-E").classList.toggle("apagado", st.r.D === 0);
+
   const C = st.slug && RDAT[st.slug + st.anio] ? rcalc(st.slug, st.anio) : null;
   $("r3-ayuda").textContent = (modo3() === "no" ? "" : `Only in tracts below percentile ${st.r.p3t} of urbanized density${C && isFinite(C.d3t) ? ` (${fmt0(C.d3t)} p/km² in ${st.anio})` : ""}, and in tracts with no city land. `) + (modo3() === "no" ? "No trimming."
     : modo3() === "huella" ? `Tracts whose built-up is more than the city's percentile ${st.r.pf} of built-up ÷ building footprint${C && isFinite(C.rf) ? ` (${fmt1(C.rf)} times the footprint in ${st.anio})` : ""} keep at most footprint × that ratio. Only built pixels with no building today are removed, the most scattered first. Tracts with ≥ ${st.r.sx} % of their area in schools, hospitals or airport are exempt. Footprints are today's (Overture), so for 1990 this is a ceiling.`
@@ -1839,7 +1875,7 @@ map.on("click", e => {
     const et = ["start", "rule 0", "rule 1", "rule 2", "rule 3"];
     extra += "<br>" + SR.ET.map((x, j) => { const e = x.E[i]; return `${et[j]}: <b>${e & EB ? "built" : "not built"}</b>${e & EC ? "" : " (outside the city)"}${e & EF ? " · ring" : ""}${e & EL ? " · locked" : ""}`; }).join("<br>");
     if (SR.et[i]) extra += `<br>Changed by ${et[SR.et[i]]}: <b>${RC[KN[SR.cls[i]]].t}</b>`;
-    const D1 = SR.ET[2].dist, P2 = SR.ET[3].patch, G2 = SR.ET[3].cubre, S3 = SR.ET[4].share;
+    const D1 = SR.ET[2].dist || SR.ET[3].dist, P2 = SR.ET[3].patch, G2 = SR.ET[3].cubre, S3 = SR.ET[4].share;
     if (D1 && (SR.ET[1].E[i] & EC)) extra += `<br>From the city edge (layer after rule 0): ${fmt0(D1[i] * SR.mpx)} m`;
     if (P2 && P2.lab[i]) extra += ` · open patch (layer after rule 1): ${fmt1(P2.tam[P2.lab[i]] * SR.ha)} ha`;
     if (G2 && !(SR.ET[2].E[i] & EB)) extra += ` · gap closed at ${GAP_M[st.r.gap]} m: ${G2[i] ? "yes" : "no"}`;
@@ -1912,7 +1948,7 @@ function leyenda() {
       h += sec(e < 4 ? `What ${["rule 0", "rule 1", "rule 2", "rule 3"][e]} sees` : "Final layer");
       it("nB", e < 4 ? "built-up of the city" : "urbanized (built-up of the city)", km(Te && Te.cb, ""));
       it("nO", "built-up outside the city", km(Te && Te.ob, ""));
-      if (e >= 2) it("nF", "edge ring (fringe): open, never filled", km(Te && Te.fr, ""));
+      if (e >= (st.r.r1m ? 3 : 2)) it("nF", "edge ring (fringe): open, never filled", km(Te && Te.fr, ""));
       it("nE", e < 4 ? "open land of the city" : "captured open space", km(Te && Te.co - Te.fr, ""));
       if (e >= 1) it("nL", "locked by rule 0 (removed): open, never filled");
     } else {
@@ -2219,7 +2255,7 @@ function pestana(p) {
   document.querySelectorAll(".metodo").forEach(d => d.classList.toggle("on", d.id === "p-" + p));
 }
 // los parametros de las reglas como texto, en el orden de 23_corregido.R (--rg o --config)
-function rgTexto() { const R = st.r; return [R.D, R.p2, R.tam, R.gap, R.p2b, R.tamb, R.modo, R.p3, R.k, R.S, R.fuera ? 1 : 0, R.p2t, R.on1 ? 1 : 0, R.on2 ? 1 : 0, R.on3 ? 1 : 0, R.E, R.p3t, R.on0 ? 1 : 0, R.oa, R.op ? 1 : 0, R.oc, R.os, R.oct, R.oq, R.ofa ? 1 : 0, R.ofp ? 1 : 0, R.ofe, R.pf, R.sx, R.oab, R.otc ? 1 : 0, R.rc ? 1 : 0, st.vb, st.etapa].join(","); }
+function rgTexto() { const R = st.r; return [R.D, R.p2, R.tam, R.gap, R.p2b, R.tamb, R.modo, R.p3, R.k, R.S, R.fuera ? 1 : 0, R.p2t, R.on1 ? 1 : 0, R.on2 ? 1 : 0, R.on3 ? 1 : 0, R.E, R.p3t, R.on0 ? 1 : 0, R.oa, R.op ? 1 : 0, R.oc, R.os, R.oct, R.oq, R.ofa ? 1 : 0, R.ofp ? 1 : 0, R.ofe, R.pf, R.sx, R.oab, R.otc ? 1 : 0, R.rc ? 1 : 0, R.ofh ? 1 : 0, R.r1m ? 1 : 0, R.r3ed ? 1 : 0, R.pref ? 1 : 0, st.vb, st.etapa].join(","); }
 function guardarAjustes(copiar) {
   const rg = rgTexto(), cmd = `Rscript Rpipe/scripts/23_corregido.R --rg "${rg}"`;
   if (copiar) { navigator.clipboard.writeText(cmd).then(() => { $("aj-nota").textContent = "Command copied. Paste it in a terminal at the repository root."; }); return; }
@@ -2233,11 +2269,11 @@ function guardarAjustes(copiar) {
 }
 function aplicarRg(rg) {
   // los parametros de las reglas desde el texto rg (enlace, archivo guardado o --rg del paso 23)
-  const v = decodeURIComponent(rg).split(","), cl = ["D", "p2", "tam", "gap", "p2b", "tamb", "modo", "p3", "k", "S", "fuera", "p2t", "on1", "on2", "on3", "E", "p3t", "on0", "oa", "op", "oc", "os", "oct", "oq", "ofa", "ofp", "ofe", "pf", "sx", "oab", "otc", "rc", "vb", "etapa"];
+  const v = decodeURIComponent(rg).split(","), cl = ["D", "p2", "tam", "gap", "p2b", "tamb", "modo", "p3", "k", "S", "fuera", "p2t", "on1", "on2", "on3", "E", "p3t", "on0", "oa", "op", "oc", "os", "oct", "oq", "ofa", "ofp", "ofe", "pf", "sx", "oab", "otc", "rc", "ofh", "r1m", "r3ed", "pref", "vb", "etapa"];
   cl.forEach((c, i) => {
     if (v[i] === undefined) return;
     if (c === "modo") { if (v[i] === "no") st.r.on3 = false; else if (["piso", "tope", "huella"].includes(v[i])) st.r.modo = v[i]; }
-    else if (c === "rc") st.r.rc = v[i] === "1";
+    else if (["rc", "ofh", "r1m", "r3ed", "pref"].includes(c)) st.r[c] = v[i] === "1";
     else if (c === "vb") { if (/^[0-2]$/.test(v[i])) st.vb = Number(v[i]); }
     else if (c === "etapa") { if (/^[0-4]$/.test(v[i])) st.etapa = Number(v[i]); }
     else if (["fuera", "on0", "on1", "on2", "on3", "op", "ofa", "ofp", "otc"].includes(c)) st.r[c] = v[i] === "1";

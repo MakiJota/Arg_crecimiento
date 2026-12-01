@@ -96,6 +96,45 @@ What changes and why:
 | Point 9: ring around every non-city area | **Partly.** Enclosed holes under 200 ha are now city (captured), so the ring forms only around larger holes and the outer edge. |
 | 4.2 years should nest | Not addressed; can be checked once the rule set is fixed. |
 
+## Four changes from the review (2026-12-01)
+
+Added to `final_rules_cut.html` as switches, **all on by default**. Turning one off gives back the behaviour described above.
+
+| Switch | What it does | Answers |
+|---|---|---|
+| **Rule 1 is part of rule 2** | Rule 1 no longer runs as its own step. Rule 2 just does not fill open land within D m of the city edge. The recomputed city already contains Angel's 100 m fringe. | rule 1 vs Angel's fringe |
+| **Rule 3 trims only pixels with no building today** | Factories, warehouses and universities in tracts with few dwellings are no longer trimmed. | 1.5 |
+| **Before 2020, Overture only removes and dates airports** | In 1990–2010 there is no fill by today's buildings or public spaces. Removals and airport dating stay. | point 3 |
+| **Density cuts fixed on 2022** | Each percentile becomes one density value, taken from the 2022 tracts of step 11's city (persons / km² urbanized). The same value is used in every year and every rule, so a tract does not change from dense to sparse because of the year. | 1.4 |
+
+The fixed cuts apply to:
+- rule 0's eligibility;
+- rule 2's three cuts;
+- rule 3's tract cut and its floor.
+
+The footprint ratio of rule 3 (built-up ÷ footprint) is still a percentile of each year's own tracts.
+
+**Salta, revised boundary, city recomputed**, from the viewer's engine run outside the browser. km² of city built-up:
+
+| | 1990 | 2020 |
+|---|---|---|
+| Start (GISD30) | 39.2 | 186.5 |
+| Final, the four switches off | 48.9 | 105.1 |
+| Only "rule 1 inside rule 2" | 48.9 | 105.1 |
+| Only "trim only without a building" | 49.5 | 110.6 |
+| Only "Overture only removes before 2020" | 42.3 | 105.1 |
+| Only "cuts fixed on 2022" | 53.0 | 105.6 |
+| **Final, the four switches on** | **45.7** | **111.1** |
+
+- **Merging rule 1 gives exactly the same result**, as it should: only where the edge zone is marked changes.
+- **The building guard is what moves 2020.** Rule 3's trim falls from 22.0 to 9.0 km², because most of what it trimmed has a building today.
+- **"Overture only removes before 2020" lowers 1990.** Rule 0's fill falls from 11.1 to 4.6 km², airports only.
+- **The fixed cuts mainly change 1990.** The 2022 cut (3,789 persons / km² at percentile 25) is lower than 1990's own (5,396), so more 1990 tracts count as dense.
+
+With the four on, city built-up goes from 45.7 to 111.1 km² between 1990 and 2020. Exploratory, not project figures.
+
+The accuracy sample and the sensitivity analysis (counter.md 4.1 and 4.3) are left for the paper.
+
 ## Still to decide
 
 1. **Locking.** Should rule 2 be allowed to refill pixels rule 0 removed? Today it cannot.
