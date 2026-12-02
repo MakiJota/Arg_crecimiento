@@ -1,6 +1,6 @@
 ---
-title: "Limite final: metodo paso a paso (Gran Córdoba)"
-nav_order: 3
+title: "Gran Córdoba"
+parent: "Limite final: metodo paso a paso"
 ---
 
 # Metodo del limite final, paso a paso: Gran Córdoba
@@ -47,7 +47,7 @@ En los pasos 1, 4 y 5 el limite es un poligono y las personas son las de los rad
 
 ## 4 · Union y cortes duros
 
-**Como.** Perimetro EPH U ciudad de calles suavizada U ciudad de pixeles suavizada (linea roja continua). Despues, tres cortes que valen para todo lo que sigue: (1) solo las provincias del perimetro EPH (las que tienen al menos 1% de sus personas; aca, codigo INDEC 14), con los limites que salen de disolver los radios del censo; (2) cada radio va al aglomerado cuyo perimetro EPH esta mas cerca de su punto interior; (3) los aglomerados se procesan del perimetro mas chico al mas grande y cada uno descuenta lo que ya tomaron los anteriores. **Resultado:** union 1,744.5 km2 antes de los cortes, 1,744.5 km2 despues. En Gran Córdoba los cortes no sacan nada: radios excluidos por provincia 0, por estar mas cerca de otro perimetro 0, tomados antes por otro aglomerado 0.
+**Como.** Perimetro EPH U ciudad de calles suavizada U ciudad de pixeles suavizada (linea roja continua). Despues, tres cortes que valen para todo lo que sigue: (1) solo las provincias del perimetro EPH (las que tienen al menos 1% de sus personas; aca, codigo INDEC 14), con los limites que salen de disolver los radios del censo; (2) cada radio va al aglomerado cuyo perimetro EPH esta mas cerca de su punto interior; (3) los aglomerados se procesan del perimetro mas chico al mas grande y cada uno descuenta lo que ya tomaron los anteriores. **Resultado:** union 1,744.5 km2 antes de los cortes, 1,744.5 km2 despues. En Gran Córdoba: radios excluidos por provincia 0, por estar mas cerca de otro perimetro 0, tomados antes por otro aglomerado 0.
 
 ![Paso 4]({{ site.baseurl }}/assets/extension/metodo_limite/gran_cordoba/paso4_union.webp)
 

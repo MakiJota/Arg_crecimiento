@@ -13,7 +13,7 @@
 #           outputs/od_aglomerados/<ventana>/mapbiomas_urbano_<anio>_<lado>km.tif (paso 29)
 #           outputs/censos/radios_censos.gpkg (paso 09), raw/boundaries/aglomerados.gpkg (paso 07)
 #           raw/localidades/all_arg.gpkg (sedes BAHRA, solo para rotular)
-# SALIDAS   outputs/<origen>/metodo/*.png y outputs/<origen>/METODO.md
+# SALIDAS   outputs/<origen>/<slug>/metodo/*.png y outputs/<origen>/<slug>/METODO.md
 #
 # Uso: Rscript Rpipe/scripts/38_metodo_pasos.R [--origen limite_final_v10_huecos] [--slug gran_cordoba]
 #        [--cobertura 0.9] [--parte-buffer 0.9] [--parte 0.1] [--cerrar 50] [--sitio]
@@ -36,7 +36,7 @@ PARTE_BUFFER <- as.numeric(arg("--parte-buffer", "0.9"))
 PARTE <- as.numeric(arg("--parte", "0.1"))
 CERRAR <- as.numeric(arg("--cerrar", "50"))
 ORIG <- file.path(RPIPE, "outputs", ORIGEN)
-OUT <- file.path(ORIG, "metodo"); dir.create(OUT, showWarnings = FALSE)
+OUT <- file.path(ORIG, S, "metodo"); dir.create(OUT, showWarnings = FALSE)   # un METODO.md por aglomerado
 
 fmt <- function(x, d = 0) format(round(x, d), big.mark = ",", nsmall = d, scientific = FALSE, trim = TRUE)
 km2 <- function(g) sum(as.numeric(st_area(g))) / 1e6
@@ -90,6 +90,16 @@ todos$km2 <- as.numeric(st_area(todos)) / 1e6
 todos$densidad <- ifelse(todos$km2 > 0, todos$personas / todos$km2, 0)
 pts <- st_point_on_surface(st_geometry(todos))
 otros <- st_union(st_make_valid(tr(st_geometry(ag[ag$slug != S, ]))))
+antes <- ag$slug[ag$km2 < a$km2 & ag$slug %in% res$slug]
+tomado <- NULL
+for (s0 in antes) {
+  g0 <- file.path(ORIG, s0, "limite.gpkg")
+  if (file.exists(g0)) tomado <- c(tomado, list(capa(g0, "final")))
+}
+if (length(tomado)) {
+  tomado <- st_union(do.call(c, tomado))
+  otros <- st_union(c(otros, tomado))
+}
 corta <- function(z) {
   z <- st_make_valid(st_difference(st_union(z), otros))
   st_make_valid(st_intersection(z, st_union(st_make_valid(st_geometry(todos[todos$prov %in% prov, ])))))
@@ -223,7 +233,7 @@ densos <- todos[todos$densidad > f$densidad_umbral & !(todos$cod %in% rad$cod[et
 r7 <- rad[an | va, ]
 r7$cat <- ifelse(r7$vecino_anillo %in% TRUE, "vecino del anillo (violeta)", paste("ronda", r7$ronda))
 rondas_n <- sort(unique(rad$ronda[an]))
-col7 <- c(setNames(colorRampPalette(c("#fdae61", "#a63603"))(length(rondas_n)), paste("ronda", rondas_n)),
+col7 <- c(setNames(colorRampPalette(c("#fdae61", "#a63603"))(length(rondas_n)), paste0("ronda ", rondas_n)[seq_along(rondas_n)]),
           "vecino del anillo (violeta)" = "#c2a5cf")
 zon <- do.call(rbind, lapply(seq_along(zonas), function(k) st_sf(ronda = k, geometry = st_union(zonas[[k]]))))
 p7 <- ggplot() + base("Paso 7 · Anillos urbanos de 10 km, iterativos",
@@ -310,7 +320,7 @@ tab <- data.frame(
 n <- f$nombre
 nr <- function(m) fmt(sum(m)); np <- function(m) fmt(sum(rad$personas[m]))
 vec_fuera <- rad$conjunto %in% "vecino" & !en_buf
-por_ronda <- sapply(rondas_n, function(k) sum(an & rad$ronda %in% k))
+por_ronda <- vapply(rondas_n, function(k) sum(an & rad$ronda %in% k), numeric(1))
 md <- c(
   sprintf("# Metodo del limite final, paso a paso: %s", n), "",
   sprintf(paste("Corrida `%s` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el",
@@ -367,8 +377,8 @@ md <- c(
                 "al menos 1%% de sus personas; aca, codigo INDEC %s), con los limites que salen de disolver los radios del censo; (2) cada",
                 "radio va al aglomerado cuyo perimetro EPH esta mas cerca de su punto interior; (3) los aglomerados se procesan",
                 "del perimetro mas chico al mas grande y cada uno descuenta lo que ya tomaron los anteriores. **Resultado:**",
-                "union %s km2 antes de los cortes, %s km2 despues. En %s los cortes no sacan nada: radios excluidos por",
-                "provincia %s, por estar mas cerca de otro perimetro %s, tomados antes por otro aglomerado %s."),
+                "union %s km2 antes de los cortes, %s km2 despues. En %s: radios excluidos por provincia %s, por estar mas",
+                "cerca de otro perimetro %s, tomados antes por otro aglomerado %s."),
           paste(prov, collapse = ", "), fmt(km2(union0), 1), fmt(km2(union_sb), 1), n, fmt(f$radios_excluidos_provincia),
           fmt(f$radios_excluidos_mas_cercano), fmt(f$radios_tomados_antes)), "",
   "![Paso 4](metodo/paso4_union.png)", "",
@@ -415,7 +425,7 @@ md <- c(
                 "despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman",
                 "solo los anillos exteriores (sin agujeros) y entran los radios con al menos %g%% de su area en ese poligono",
                 "lleno. Las islas (pedazos separados) quedan como estan. **Resultado:** %s radios (%s personas) en %d hueco(s)."),
-          CERRAR, 100 * PARTE_BUFFER, nr(hu), np(hu), length(paneles) - 1), "",
+          CERRAR, 100 * PARTE_BUFFER, nr(hu), np(hu), length(unique(grupos))), "",
   if (length(paneles)) c("![Paso 8](metodo/paso8_huecos.png)", "") else NULL,
 
   "## 9 · Limite final",
@@ -432,7 +442,7 @@ md <- c(
                 "Los %s vecinos de los anillos (violeta) suman solo %s personas pero %s km2: son radios rurales grandes."),
           fmt(f$km2_final, 1), fmt(km2(limite), 1), fmt(km2(st_difference(final, limite)), 1), nr(va), np(va),
           fmt(km2(lim7b) - km2(lim7a), 1)), "")
-writeLines(enc2utf8(md), file.path(ORIG, "METODO.md"), useBytes = TRUE)
+writeLines(enc2utf8(md), file.path(ORIG, S, "METODO.md"), useBytes = TRUE)
 
 # --sitio: la misma pagina en el sitio (docs/, coleccion extension, repo Arg_crecimiento), con los mapas en WebP
 if ("--sitio" %in% args) {
@@ -445,9 +455,22 @@ if ("--sitio" %in% args) {
     magick::image_write(im, file.path(dimg, sub("png$", "webp", basename(fp))), format = "webp", quality = 85)
   }
   pag <- gsub("\\]\\(metodo/([^)]+)\\.png\\)", sprintf("]({{ site.baseurl }}/assets/extension/metodo_limite/%s/\\1.webp)", S), md)
-  pag <- c("---", sprintf('title: "Limite final: metodo paso a paso (%s)"', n), "nav_order: 3", "---", "", pag)
+  MADRE <- "Limite final: metodo paso a paso"
+  pag <- c("---", sprintf('title: "%s"', n), sprintf('parent: "%s"', MADRE), "---", "", pag)
   writeLines(enc2utf8(pag), file.path(DOCS, "_extension", sprintf("limite_final_metodo_%s.md", S)), useBytes = TRUE)
   cat("pagina del sitio: docs/_extension/", sprintf("limite_final_metodo_%s.md", S), "\n", sep = "")
+  # pagina madre: lista las paginas hijas que existan (se reescribe en cada corrida)
+  hijas <- list.files(file.path(DOCS, "_extension"), "^limite_final_metodo_.+\\.md$")
+  slugs <- sub("^limite_final_metodo_(.+)\\.md$", "\\1", hijas)
+  nombres <- res$nombre[match(slugs, res$slug)]
+  o <- order(nombres)
+  madre <- c("---", sprintf('title: "%s"', MADRE), "nav_order: 3", "has_children: true", "---", "",
+             sprintf("# %s", MADRE), "",
+             paste("Como se arma el limite final de cada aglomerado (corrida `limite_final_v10_huecos`, paso 35): un mapa por",
+                   "geoproceso, con el limite que resulta de cada paso en negro grueso. Exploratorio: ningun numero es cifra",
+                   "del proyecto."), "",
+             sprintf("- [%s]({{ site.baseurl }}/extension/limite_final_metodo_%s/)", nombres[o], slugs[o]))
+  writeLines(enc2utf8(madre), file.path(DOCS, "_extension", "limite_final_metodo.md"), useBytes = TRUE)
 }
 cat("METODO.md y", length(list.files(OUT, "png$")), "mapas en", ORIG, "\n")
 print(tab)
