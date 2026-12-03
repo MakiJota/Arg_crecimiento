@@ -1,6 +1,6 @@
 ---
 title: "Corrientes"
-parent: "Limite final: metodo paso a paso"
+permalink: /extension/limite_final_metodo_corrientes/
 ---
 
 # Metodo del limite final, paso a paso: Corrientes

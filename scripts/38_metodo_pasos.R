@@ -17,7 +17,7 @@
 #
 # Uso: Rscript Rpipe/scripts/38_metodo_pasos.R [--origen limite_final_v10_huecos] [--slug gran_cordoba]
 #        [--cobertura 0.9] [--parte-buffer 0.9] [--parte 0.1] [--cerrar 50] [--sitio]
-# --sitio escribe tambien la pagina del sitio (docs/_extension/limite_final_metodo_<slug>.md, mapas WebP en
+# --sitio escribe tambien la pagina del sitio (docs/_limite/limite_final_metodo_<slug>.md y docs/_limite/metodo.md, mapas WebP en
 # docs/assets/extension/metodo_limite/<slug>/), para el repo Arg_crecimiento
 # Los parametros que el paso 35 no guarda en resumen.csv (cobertura, parte-buffer, parte, cierre) se pasan aca y
 # tienen que ser los de la corrida (v10_huecos: 0.9, 0.9, 0.1, 50 m).
@@ -446,7 +446,11 @@ writeLines(enc2utf8(md), file.path(ORIG, S, "METODO.md"), useBytes = TRUE)
 
 # --sitio: la misma pagina en el sitio (docs/, coleccion extension, repo Arg_crecimiento), con los mapas en WebP
 if ("--sitio" %in% args) {
+  # Seccion propia del sitio (coleccion `limite`, titulo "Limite final: metodo paso a paso" en el menu, como "Extension
+  # del aglomerado"): una pagina "Metodo" general y una pagina paso a paso por aglomerado. Las URLs se mantienen en
+  # /extension/limite_final_metodo*/ (ya compartidas).
   DOCS <- file.path(RPIPE, "docs")
+  DCOL <- file.path(DOCS, "_limite"); dir.create(DCOL, showWarnings = FALSE)
   dimg <- file.path(DOCS, "assets", "extension", "metodo_limite", S)
   dir.create(dimg, recursive = TRUE, showWarnings = FALSE)
   for (fp in list.files(OUT, "png$", full.names = TRUE)) {
@@ -455,22 +459,59 @@ if ("--sitio" %in% args) {
     magick::image_write(im, file.path(dimg, sub("png$", "webp", basename(fp))), format = "webp", quality = 85)
   }
   pag <- gsub("\\]\\(metodo/([^)]+)\\.png\\)", sprintf("]({{ site.baseurl }}/assets/extension/metodo_limite/%s/\\1.webp)", S), md)
-  MADRE <- "Limite final: metodo paso a paso"
-  pag <- c("---", sprintf('title: "%s"', n), sprintf('parent: "%s"', MADRE), "---", "", pag)
-  writeLines(enc2utf8(pag), file.path(DOCS, "_extension", sprintf("limite_final_metodo_%s.md", S)), useBytes = TRUE)
-  cat("pagina del sitio: docs/_extension/", sprintf("limite_final_metodo_%s.md", S), "\n", sep = "")
-  # pagina madre: lista las paginas hijas que existan (se reescribe en cada corrida)
-  hijas <- list.files(file.path(DOCS, "_extension"), "^limite_final_metodo_.+\\.md$")
+  pag <- c("---", sprintf('title: "%s"', n), sprintf("permalink: /extension/limite_final_metodo_%s/", S), "---", "", pag)
+  writeLines(enc2utf8(pag), file.path(DCOL, sprintf("limite_final_metodo_%s.md", S)), useBytes = TRUE)
+  cat("pagina del sitio: docs/_limite/", sprintf("limite_final_metodo_%s.md", S), "\n", sep = "")
+
+  # pagina "Metodo": el metodo general y la lista de aglomerados con pagina (se reescribe en cada corrida)
+  hijas <- list.files(DCOL, "^limite_final_metodo_.+\\.md$")
   slugs <- sub("^limite_final_metodo_(.+)\\.md$", "\\1", hijas)
-  nombres <- res$nombre[match(slugs, res$slug)]
-  o <- order(nombres)
-  madre <- c("---", sprintf('title: "%s"', MADRE), "nav_order: 3", "has_children: true", "---", "",
-             sprintf("# %s", MADRE), "",
-             paste("Como se arma el limite final de cada aglomerado (corrida `limite_final_v10_huecos`, paso 35): un mapa por",
-                   "geoproceso, con el limite que resulta de cada paso en negro grueso. Exploratorio: ningun numero es cifra",
-                   "del proyecto."), "",
-             sprintf("- [%s]({{ site.baseurl }}/extension/limite_final_metodo_%s/)", nombres[o], slugs[o]))
-  writeLines(enc2utf8(madre), file.path(DOCS, "_extension", "limite_final_metodo.md"), useBytes = TRUE)
+  rr <- res[match(slugs, res$slug), ]
+  rr <- rr[order(rr$nombre), ]
+  con_pix <- !all(is.na(res$d_pixeles))
+  km <- function(m) m / 1000
+  metodo <- c(
+    "---", 'title: "Metodo"', "nav_order: 1", "permalink: /extension/limite_final_metodo/", "---", "",
+    "# Limite final: metodo", "",
+    sprintf(paste("Corrida `%s` (paso 35 del pipeline). Exploratorio: ningun numero es cifra del proyecto. Cada aglomerado tiene",
+                  "su pagina paso a paso, con un mapa por geoproceso."), ORIGEN), "",
+    "1. TOC", "{:toc}", "",
+    "## Para que sirve", "",
+    paste("El perimetro EPH cumple su funcion (la muestra de la encuesta). Lo que se busca aca es otra cosa: un **area de analisis",
+          "que siga valiendo a medida que la ciudad crece**. Un limite cortado por densidad o por contiguidad contiene la ciudad",
+          "de hoy y deja afuera, por construccion, la periferia de baja densidad donde ocurre el crecimiento. El limite final es",
+          "una envolvente fija, armada con radios censales 2022 completos, que contiene la ciudad actual y su expansion",
+          "plausible, y que se puede cruzar directamente con datos del censo y administrativos."), "",
+    paste("Es funcional en el sentido de la red: la percolacion de calles sigue la continuidad de la red desde el nucleo y a",
+          "traves de sus centros menores, y los anillos iterativos suman los pueblos densos vecinos."), "",
+    "## Los pasos", "",
+    "1. **Perimetro EPH.** El perimetro de analisis del aglomerado (aglomerado EPH mas la ciudad continua 2022). Entra entero.",
+    sprintf(paste("2. **Ciudad de calles.** Percolacion de las intersecciones de calles de Overture (Arcaute et al. 2015): dos",
+                  "intersecciones quedan en el mismo grupo si estan a menos de *d* metros. Se usa el menor *d* (de las capas",
+                  "guardadas) que cubre el %g%% del perimetro EPH, y la ciudad se agranda %g km para suavizarla."),
+            100 * COBERTURA, km(f$buffer_perc_m)),
+    if (con_pix) sprintf(paste("3. **Ciudad de pixeles.** La misma percolacion sobre el suelo urbano de MapBiomas %d (City",
+                               "Clustering Algorithm, Rozenfeld et al.), con el mismo criterio de *d* y el mismo suavizado."), ANIO) else
+      "3. **Sin ciudad de pixeles** en esta corrida: la union es solo perimetro EPH y ciudad de calles.",
+    paste("4. **Union y cortes duros.** Perimetro EPH U ciudades de percolacion. Tres cortes valen para todo lo que sigue:",
+          "solo las provincias del perimetro EPH; cada radio va al aglomerado de perimetro EPH mas cercano; los aglomerados se",
+          "procesan del mas chico al mas grande y cada uno descuenta lo que tomaron los anteriores. Ningun radio queda en dos."),
+    sprintf("5. **Buffer de %g km** alrededor de la union, con los mismos cortes. Es la zona de busqueda.", km(f$buffer_m)),
+    sprintf("6. **Radios censales con al menos %g%% de su area en el buffer.** El limite se arma con radios completos.",
+            100 * PARTE_BUFFER),
+    sprintf(paste("7. **Anillos urbanos iterativos.** En los %g km siguientes entran los radios de mas de %g hab/km2 y sus",
+                  "vecinos tambien densos; alrededor de cada radio agregado se abre otro anillo de %g km, hasta que no",
+                  "aparecen nuevos. Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad,",
+                  "una sola vez."), km(f$anillo_m), f$densidad_umbral, km(f$anillo_m)),
+    sprintf(paste("8. **Relleno de huecos.** Los radios encerrados por el resultado entran (con un cierre de %g m, para que",
+                  "cuente el hueco entre dos pedazos que se tocan en una esquina). Las islas quedan como estan."), CERRAR),
+    "9. **Limite final.** La disolucion de todos los radios que entraron.", "",
+    "## Aglomerados", "",
+    "| aglomerado | radios | personas | km2 |", "|---|---:|---:|---:|",
+    sprintf("| [%s]({{ site.baseurl }}/extension/limite_final_metodo_%s/) | %s | %s | %s |", rr$nombre, rr$slug,
+            fmt(rr$radios_final), fmt(rr$personas_final), fmt(rr$km2_final, 1)), "",
+    "Radios del censo 2022 (INDEC). Calles: Overture Maps. Suelo urbano: MapBiomas Argentina.")
+  writeLines(enc2utf8(metodo), file.path(DCOL, "metodo.md"), useBytes = TRUE)
 }
 cat("METODO.md y", length(list.files(OUT, "png$")), "mapas en", ORIG, "\n")
 print(tab)

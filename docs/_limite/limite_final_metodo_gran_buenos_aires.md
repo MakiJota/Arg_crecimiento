@@ -1,6 +1,6 @@
 ---
 title: "Gran Buenos Aires"
-parent: "Limite final: metodo paso a paso"
+permalink: /extension/limite_final_metodo_gran_buenos_aires/
 ---
 
 # Metodo del limite final, paso a paso: Gran Buenos Aires

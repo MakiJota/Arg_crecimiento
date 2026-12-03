@@ -1,6 +1,6 @@
 ---
 title: "Gran Tucumán - Tafí Viejo"
-parent: "Limite final: metodo paso a paso"
+permalink: /extension/limite_final_metodo_gran_tucuman__tafi_viejo/
 ---
 
 # Metodo del limite final, paso a paso: Gran Tucumán - Tafí Viejo

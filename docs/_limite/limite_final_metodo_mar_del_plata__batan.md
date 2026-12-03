@@ -1,6 +1,6 @@
 ---
 title: "Mar del Plata - Batán"
-parent: "Limite final: metodo paso a paso"
+permalink: /extension/limite_final_metodo_mar_del_plata__batan/
 ---
 
 # Metodo del limite final, paso a paso: Mar del Plata - Batán

@@ -1,6 +1,6 @@
 ---
 title: "Santiago del Estero - La Banda"
-parent: "Limite final: metodo paso a paso"
+permalink: /extension/limite_final_metodo_santiago_del_estero__la_banda/
 ---
 
 # Metodo del limite final, paso a paso: Santiago del Estero - La Banda
