@@ -6,12 +6,12 @@ permalink: /extension/limite_final_metodo_gran_tucuman__tafi_viejo/
 
 # Metodo del limite final, paso a paso: Gran Tucumán - Tafí Viejo
 
-Corrida `limite_final_v16` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `gran_tucuman__tafi_viejo/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
+Corrida `limite_final_v17` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `gran_tucuman__tafi_viejo/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
 
 Comando de la corrida:
 
 ```
-Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 10000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --anillo-iter 5000 --salida limite_final_v16
+Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 5000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --salida limite_final_v17
 ```
 
 ![Evolucion del limite]({{ site.baseurl }}/assets/extension/metodo_limite/gran_tucuman__tafi_viejo/evolucion.webp)
@@ -68,7 +68,7 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 7 · Anillos urbanos iterativos y sus vecinos
 
-**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 10 km siguientes al buffer (union + 15 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 7 rondas, 192 radios urbanos (185,397 personas; por ronda: 1: 78; 2: 31; 3: 11; 4: 24; 5: 27; 6: 15; 7: 6) y 108 vecinos (30,545 personas). El limite pasa a 1,579 radios, 1,359,449 personas, 3,534.9 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
+**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 5 km siguientes al buffer (union + 10 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 8 rondas, 192 radios urbanos (185,397 personas; por ronda: 1: 49; 2: 27; 3: 35; 4: 10; 5: 23; 6: 27; 7: 15; 8: 6) y 108 vecinos (30,545 personas). El limite pasa a 1,579 radios, 1,359,449 personas, 3,534.9 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
 
 ![Paso 7]({{ site.baseurl }}/assets/extension/metodo_limite/gran_tucuman__tafi_viejo/paso7_anillos.webp)
 
@@ -80,7 +80,7 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 9 · Limite final
 
-**Resultado.** La disolucion de todos los radios que entraron: **1,591 radios, 1,361,414 personas, 3,639.4 km2** (capa `final` de `gran_tucuman__tafi_viejo/limite.gpkg` y capa `gran_tucuman__tafi_viejo` de `limites_finales.gpkg`). Por conjunto: anillo 173, anillo_vecino 19, buffer 38, hueco 12, union 1,184, vecino 57, vecino_anillo 108. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (51; 15 sin rotulo porque su nombre llega roto en el archivo de origen).
+**Resultado.** La disolucion de todos los radios que entraron: **1,591 radios, 1,361,414 personas, 3,639.4 km2** (capa `final` de `gran_tucuman__tafi_viejo/limite.gpkg` y capa `gran_tucuman__tafi_viejo` de `limites_finales.gpkg`). Por conjunto: anillo 164, anillo_vecino 28, buffer 38, hueco 12, union 1,184, vecino 57, vecino_anillo 108. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (51; 15 sin rotulo porque su nombre llega roto en el archivo de origen).
 
 ![Paso 9]({{ site.baseurl }}/assets/extension/metodo_limite/gran_tucuman__tafi_viejo/paso9_final.webp)
 

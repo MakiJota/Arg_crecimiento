@@ -6,12 +6,12 @@ permalink: /extension/limite_final_metodo_gran_santa_fe/
 
 # Metodo del limite final, paso a paso: Gran Santa Fe
 
-Corrida `limite_final_v16` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `gran_santa_fe/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
+Corrida `limite_final_v17` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `gran_santa_fe/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
 
 Comando de la corrida:
 
 ```
-Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 10000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --anillo-iter 5000 --salida limite_final_v16
+Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 5000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --salida limite_final_v17
 ```
 
 ![Evolucion del limite]({{ site.baseurl }}/assets/extension/metodo_limite/gran_santa_fe/evolucion.webp)
@@ -22,9 +22,9 @@ Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9
 | 4 · union | - | 633,671 | 2,519.0 |
 | 5 · buffer (poligono) | - | 661,140 | 4,078.5 |
 | 6 · radios >= 90% en el buffer | 951 | 664,416 | 5,101.4 |
-| 7a · + anillos urbanos | 981 | 684,945 | 5,112.9 |
-| 7b · + vecinos de los anillos | 985 | 685,611 | 5,706.6 |
-| 8 · + huecos = final | 985 | 685,611 | 5,706.6 |
+| 7a · + anillos urbanos | 975 | 681,955 | 5,111.2 |
+| 7b · + vecinos de los anillos | 977 | 682,292 | 5,338.9 |
+| 8 · + huecos = final | 979 | 682,728 | 5,339.3 |
 
 En los pasos 1, 4 y 5 el limite es un poligono y las personas son las de los radios cuyo punto interior cae adentro; desde el paso 6 el limite es la disolucion de radios censales completos.
 
@@ -46,7 +46,7 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 4 · Union y cortes duros
 
-**Como.** Perimetro EPH U ciudad de calles suavizada (linea roja continua). Despues, tres cortes que valen para todo lo que sigue: (1) solo las provincias del perimetro EPH (las que tienen al menos 1% de sus personas; aca, codigo INDEC 82), con los limites que salen de disolver los radios del censo; (2) cada radio va al aglomerado cuyo perimetro EPH esta mas cerca de su punto interior; (3) los aglomerados se procesan del perimetro mas chico al mas grande y cada uno descuenta lo que ya tomaron los anteriores. **Resultado:** union 2,519.8 km2 antes de los cortes, 2,519.0 km2 despues. En Gran Santa Fe: radios excluidos por provincia 0, por estar mas cerca de otro perimetro 0, tomados antes por otro aglomerado 609.
+**Como.** Perimetro EPH U ciudad de calles suavizada (linea roja continua). Despues, tres cortes que valen para todo lo que sigue: (1) solo las provincias del perimetro EPH (las que tienen al menos 1% de sus personas; aca, codigo INDEC 82), con los limites que salen de disolver los radios del censo; (2) cada radio va al aglomerado cuyo perimetro EPH esta mas cerca de su punto interior; (3) los aglomerados se procesan del perimetro mas chico al mas grande y cada uno descuenta lo que ya tomaron los anteriores. **Resultado:** union 2,519.8 km2 antes de los cortes, 2,519.0 km2 despues. En Gran Santa Fe: radios excluidos por provincia 0, por estar mas cerca de otro perimetro 0, tomados antes por otro aglomerado 558.
 
 ![Paso 4]({{ site.baseurl }}/assets/extension/metodo_limite/gran_santa_fe/paso4_union.webp)
 
@@ -68,19 +68,21 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 7 · Anillos urbanos iterativos y sus vecinos
 
-**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 10 km siguientes al buffer (union + 15 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 1 rondas, 30 radios urbanos (20,529 personas; por ronda: 1: 30) y 4 vecinos (666 personas). El limite pasa a 985 radios, 685,611 personas, 5,706.6 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
+**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 5 km siguientes al buffer (union + 10 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 1 rondas, 24 radios urbanos (17,539 personas; por ronda: 1: 24) y 2 vecinos (337 personas). El limite pasa a 977 radios, 682,292 personas, 5,338.9 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
 
 ![Paso 7]({{ site.baseurl }}/assets/extension/metodo_limite/gran_santa_fe/paso7_anillos.webp)
 
 ## 8 · Relleno de huecos
 
-**Como.** Puede quedar un radio rodeado por el resultado sin cumplir ninguna regla (un radio rural grande entre dos barrios, o uno que el 90% del buffer dejo afuera). Se cierran los pedazos 50 m (se agrandan y despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman solo los anillos exteriores (sin agujeros) y entran los radios con al menos 90% de su area en ese poligono lleno. Las islas (pedazos separados) quedan como estan. **Resultado:** 0 radios (0 personas) en 0 hueco(s).
+**Como.** Puede quedar un radio rodeado por el resultado sin cumplir ninguna regla (un radio rural grande entre dos barrios, o uno que el 90% del buffer dejo afuera). Se cierran los pedazos 50 m (se agrandan y despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman solo los anillos exteriores (sin agujeros) y entran los radios con al menos 90% de su area en ese poligono lleno. Las islas (pedazos separados) quedan como estan. **Resultado:** 2 radios (436 personas) en 2 hueco(s).
+
+![Paso 8]({{ site.baseurl }}/assets/extension/metodo_limite/gran_santa_fe/paso8_huecos.webp)
 
 ## 9 · Limite final
 
-**Resultado.** La disolucion de todos los radios que entraron: **985 radios, 685,611 personas, 5,706.6 km2** (capa `final` de `gran_santa_fe/limite.gpkg` y capa `gran_santa_fe` de `limites_finales.gpkg`). Por conjunto: anillo 30, buffer 7, union 913, vecino 31, vecino_anillo 4. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (36; 8 sin rotulo porque su nombre llega roto en el archivo de origen).
+**Resultado.** La disolucion de todos los radios que entraron: **979 radios, 682,728 personas, 5,339.3 km2** (capa `final` de `gran_santa_fe/limite.gpkg` y capa `gran_santa_fe` de `limites_finales.gpkg`). Por conjunto: anillo 21, anillo_vecino 3, buffer 7, hueco 2, union 913, vecino 31, vecino_anillo 2. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (35; 7 sin rotulo porque su nombre llega roto en el archivo de origen).
 
 ![Paso 9]({{ site.baseurl }}/assets/extension/metodo_limite/gran_santa_fe/paso9_final.webp)
 
-**Nota sobre el area.** El final (5,706.6 km2) es mas grande que el buffer (4,078.5 km2): 1,977.4 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 4 vecinos de los anillos (violeta) suman solo 666 personas pero 593.6 km2: son radios rurales grandes.
+**Nota sobre el area.** El final (5,339.3 km2) es mas grande que el buffer (4,078.5 km2): 1,610.1 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 2 vecinos de los anillos (violeta) suman solo 337 personas pero 227.7 km2: son radios rurales grandes.
 

@@ -6,12 +6,12 @@ permalink: /extension/limite_final_metodo_gran_rosario/
 
 # Metodo del limite final, paso a paso: Gran Rosario
 
-Corrida `limite_final_v16` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `gran_rosario/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
+Corrida `limite_final_v17` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `gran_rosario/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
 
 Comando de la corrida:
 
 ```
-Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 10000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --anillo-iter 5000 --salida limite_final_v16
+Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 5000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --salida limite_final_v17
 ```
 
 ![Evolucion del limite]({{ site.baseurl }}/assets/extension/metodo_limite/gran_rosario/evolucion.webp)
@@ -22,9 +22,9 @@ Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9
 | 4 · union | - | 1,468,693 | 1,106.6 |
 | 5 · buffer (poligono) | - | 1,494,257 | 1,866.7 |
 | 6 · radios >= 90% en el buffer | 2,171 | 1,488,890 | 2,421.3 |
-| 7a · + anillos urbanos | 2,227 | 1,528,240 | 2,440.7 |
-| 7b · + vecinos de los anillos | 2,237 | 1,530,882 | 3,563.6 |
-| 8 · + huecos = final | 2,245 | 1,536,351 | 3,567.7 |
+| 7a · + anillos urbanos | 2,191 | 1,501,016 | 2,429.2 |
+| 7b · + vecinos de los anillos | 2,193 | 1,501,484 | 2,598.6 |
+| 8 · + huecos = final | 2,194 | 1,501,497 | 2,600.7 |
 
 En los pasos 1, 4 y 5 el limite es un poligono y las personas son las de los radios cuyo punto interior cae adentro; desde el paso 6 el limite es la disolucion de radios censales completos.
 
@@ -68,21 +68,21 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 7 · Anillos urbanos iterativos y sus vecinos
 
-**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 10 km siguientes al buffer (union + 15 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 2 rondas, 56 radios urbanos (39,350 personas; por ronda: 1: 31; 2: 25) y 10 vecinos (2,642 personas). El limite pasa a 2,237 radios, 1,530,882 personas, 3,563.6 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
+**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 5 km siguientes al buffer (union + 10 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 1 rondas, 20 radios urbanos (12,126 personas; por ronda: 1: 20) y 2 vecinos (468 personas). El limite pasa a 2,193 radios, 1,501,484 personas, 2,598.6 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
 
 ![Paso 7]({{ site.baseurl }}/assets/extension/metodo_limite/gran_rosario/paso7_anillos.webp)
 
 ## 8 · Relleno de huecos
 
-**Como.** Puede quedar un radio rodeado por el resultado sin cumplir ninguna regla (un radio rural grande entre dos barrios, o uno que el 90% del buffer dejo afuera). Se cierran los pedazos 50 m (se agrandan y despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman solo los anillos exteriores (sin agujeros) y entran los radios con al menos 90% de su area en ese poligono lleno. Las islas (pedazos separados) quedan como estan. **Resultado:** 8 radios (5,469 personas) en 2 hueco(s).
+**Como.** Puede quedar un radio rodeado por el resultado sin cumplir ninguna regla (un radio rural grande entre dos barrios, o uno que el 90% del buffer dejo afuera). Se cierran los pedazos 50 m (se agrandan y despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman solo los anillos exteriores (sin agujeros) y entran los radios con al menos 90% de su area en ese poligono lleno. Las islas (pedazos separados) quedan como estan. **Resultado:** 1 radios (13 personas) en 1 hueco(s).
 
 ![Paso 8]({{ site.baseurl }}/assets/extension/metodo_limite/gran_rosario/paso8_huecos.webp)
 
 ## 9 · Limite final
 
-**Resultado.** La disolucion de todos los radios que entraron: **2,245 radios, 1,536,351 personas, 3,567.7 km2** (capa `final` de `gran_rosario/limite.gpkg` y capa `gran_rosario` de `limites_finales.gpkg`). Por conjunto: anillo 54, anillo_vecino 2, buffer 13, hueco 8, union 2,129, vecino 29, vecino_anillo 10. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (37; 13 sin rotulo porque su nombre llega roto en el archivo de origen).
+**Resultado.** La disolucion de todos los radios que entraron: **2,194 radios, 1,501,497 personas, 2,600.7 km2** (capa `final` de `gran_rosario/limite.gpkg` y capa `gran_rosario` de `limites_finales.gpkg`). Por conjunto: anillo 20, buffer 13, hueco 1, union 2,129, vecino 29, vecino_anillo 2. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (30; 10 sin rotulo porque su nombre llega roto en el archivo de origen).
 
 ![Paso 9]({{ site.baseurl }}/assets/extension/metodo_limite/gran_rosario/paso9_final.webp)
 
-**Nota sobre el area.** El final (3,567.7 km2) es mas grande que el buffer (1,866.7 km2): 1,768.0 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 10 vecinos de los anillos (violeta) suman solo 2,642 personas pero 1,122.9 km2: son radios rurales grandes.
+**Nota sobre el area.** El final (2,600.7 km2) es mas grande que el buffer (1,866.7 km2): 822.9 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 2 vecinos de los anillos (violeta) suman solo 468 personas pero 169.4 km2: son radios rurales grandes.
 

@@ -6,12 +6,12 @@ permalink: /extension/limite_final_metodo_santa_rosa__toay/
 
 # Metodo del limite final, paso a paso: Santa Rosa - Toay
 
-Corrida `limite_final_v16` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `santa_rosa__toay/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
+Corrida `limite_final_v17` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `santa_rosa__toay/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
 
 Comando de la corrida:
 
 ```
-Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 10000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --anillo-iter 5000 --salida limite_final_v16
+Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 5000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --salida limite_final_v17
 ```
 
 ![Evolucion del limite]({{ site.baseurl }}/assets/extension/metodo_limite/santa_rosa__toay/evolucion.webp)
@@ -22,9 +22,9 @@ Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9
 | 4 · union | - | 133,002 | 343.1 |
 | 5 · buffer (poligono) | - | 133,675 | 811.6 |
 | 6 · radios >= 90% en el buffer | 231 | 133,861 | 1,752.5 |
-| 7a · + anillos urbanos | 235 | 135,902 | 1,754.3 |
-| 7b · + vecinos de los anillos | 236 | 136,039 | 1,851.7 |
-| 8 · + huecos = final | 236 | 136,039 | 1,851.7 |
+| 7a · + anillos urbanos | 231 | 133,861 | 1,752.5 |
+| 7b · + vecinos de los anillos | 231 | 133,861 | 1,752.5 |
+| 8 · + huecos = final | 231 | 133,861 | 1,752.5 |
 
 En los pasos 1, 4 y 5 el limite es un poligono y las personas son las de los radios cuyo punto interior cae adentro; desde el paso 6 el limite es la disolucion de radios censales completos.
 
@@ -68,7 +68,7 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 7 · Anillos urbanos iterativos y sus vecinos
 
-**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 10 km siguientes al buffer (union + 15 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 1 rondas, 4 radios urbanos (2,041 personas; por ronda: 1: 4) y 1 vecinos (137 personas). El limite pasa a 236 radios, 136,039 personas, 1,851.7 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
+**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 5 km siguientes al buffer (union + 10 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 0 rondas, 0 radios urbanos (0 personas; por ronda: ) y 0 vecinos (0 personas). El limite pasa a 231 radios, 133,861 personas, 1,752.5 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
 
 ![Paso 7]({{ site.baseurl }}/assets/extension/metodo_limite/santa_rosa__toay/paso7_anillos.webp)
 
@@ -78,9 +78,9 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 9 · Limite final
 
-**Resultado.** La disolucion de todos los radios que entraron: **236 radios, 136,039 personas, 1,851.7 km2** (capa `final` de `santa_rosa__toay/limite.gpkg` y capa `santa_rosa__toay` de `limites_finales.gpkg`). Por conjunto: anillo 4, buffer 1, union 222, vecino 8, vecino_anillo 1. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (3; 0 sin rotulo porque su nombre llega roto en el archivo de origen).
+**Resultado.** La disolucion de todos los radios que entraron: **231 radios, 133,861 personas, 1,752.5 km2** (capa `final` de `santa_rosa__toay/limite.gpkg` y capa `santa_rosa__toay` de `limites_finales.gpkg`). Por conjunto: buffer 1, union 222, vecino 8. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (2; 0 sin rotulo porque su nombre llega roto en el archivo de origen).
 
 ![Paso 9]({{ site.baseurl }}/assets/extension/metodo_limite/santa_rosa__toay/paso9_final.webp)
 
-**Nota sobre el area.** El final (1,851.7 km2) es mas grande que el buffer (811.6 km2): 1,040.1 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 1 vecinos de los anillos (violeta) suman solo 137 personas pero 97.4 km2: son radios rurales grandes.
+**Nota sobre el area.** El final (1,752.5 km2) es mas grande que el buffer (811.6 km2): 940.8 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 0 vecinos de los anillos (violeta) suman solo 0 personas pero 0.0 km2: son radios rurales grandes.
 

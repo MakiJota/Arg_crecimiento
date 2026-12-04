@@ -6,12 +6,12 @@ permalink: /extension/limite_final_metodo_posadas/
 
 # Metodo del limite final, paso a paso: Posadas
 
-Corrida `limite_final_v16` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `posadas/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
+Corrida `limite_final_v17` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `posadas/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
 
 Comando de la corrida:
 
 ```
-Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 10000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --anillo-iter 5000 --salida limite_final_v16
+Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 5000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --salida limite_final_v17
 ```
 
 ![Evolucion del limite]({{ site.baseurl }}/assets/extension/metodo_limite/posadas/evolucion.webp)
@@ -22,9 +22,9 @@ Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9
 | 4 · union | - | 390,201 | 448.4 |
 | 5 · buffer (poligono) | - | 397,066 | 686.8 |
 | 6 · radios >= 90% en el buffer | 547 | 398,655 | 952.3 |
-| 7a · + anillos urbanos | 561 | 409,551 | 957.5 |
-| 7b · + vecinos de los anillos | 564 | 410,103 | 1,028.2 |
-| 8 · + huecos = final | 564 | 410,103 | 1,028.2 |
+| 7a · + anillos urbanos | 560 | 409,044 | 957.0 |
+| 7b · + vecinos de los anillos | 561 | 409,475 | 994.3 |
+| 8 · + huecos = final | 561 | 409,475 | 994.3 |
 
 En los pasos 1, 4 y 5 el limite es un poligono y las personas son las de los radios cuyo punto interior cae adentro; desde el paso 6 el limite es la disolucion de radios censales completos.
 
@@ -68,7 +68,7 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 7 · Anillos urbanos iterativos y sus vecinos
 
-**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 10 km siguientes al buffer (union + 15 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 1 rondas, 14 radios urbanos (10,896 personas; por ronda: 1: 14) y 3 vecinos (552 personas). El limite pasa a 564 radios, 410,103 personas, 1,028.2 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
+**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 5 km siguientes al buffer (union + 10 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 1 rondas, 13 radios urbanos (10,389 personas; por ronda: 1: 13) y 1 vecinos (431 personas). El limite pasa a 561 radios, 409,475 personas, 994.3 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
 
 ![Paso 7]({{ site.baseurl }}/assets/extension/metodo_limite/posadas/paso7_anillos.webp)
 
@@ -78,9 +78,9 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 9 · Limite final
 
-**Resultado.** La disolucion de todos los radios que entraron: **564 radios, 410,103 personas, 1,028.2 km2** (capa `final` de `posadas/limite.gpkg` y capa `posadas` de `limites_finales.gpkg`). Por conjunto: anillo 14, buffer 4, union 532, vecino 11, vecino_anillo 3. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (5; 1 sin rotulo porque su nombre llega roto en el archivo de origen).
+**Resultado.** La disolucion de todos los radios que entraron: **561 radios, 409,475 personas, 994.3 km2** (capa `final` de `posadas/limite.gpkg` y capa `posadas` de `limites_finales.gpkg`). Por conjunto: anillo 13, buffer 4, union 532, vecino 11, vecino_anillo 1. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (4; 1 sin rotulo porque su nombre llega roto en el archivo de origen).
 
 ![Paso 9]({{ site.baseurl }}/assets/extension/metodo_limite/posadas/paso9_final.webp)
 
-**Nota sobre el area.** El final (1,028.2 km2) es mas grande que el buffer (686.8 km2): 345.7 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 3 vecinos de los anillos (violeta) suman solo 552 personas pero 70.6 km2: son radios rurales grandes.
+**Nota sobre el area.** El final (994.3 km2) es mas grande que el buffer (686.8 km2): 311.9 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 1 vecinos de los anillos (violeta) suman solo 431 personas pero 37.3 km2: son radios rurales grandes.
 

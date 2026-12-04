@@ -6,12 +6,12 @@ permalink: /extension/limite_final_metodo_gran_parana/
 
 # Metodo del limite final, paso a paso: Gran Paraná
 
-Corrida `limite_final_v16` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `gran_parana/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
+Corrida `limite_final_v17` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `gran_parana/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
 
 Comando de la corrida:
 
 ```
-Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 10000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --anillo-iter 5000 --salida limite_final_v16
+Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 5000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --salida limite_final_v17
 ```
 
 ![Evolucion del limite]({{ site.baseurl }}/assets/extension/metodo_limite/gran_parana/evolucion.webp)
@@ -22,9 +22,9 @@ Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9
 | 4 · union | - | 303,424 | 246.9 |
 | 5 · buffer (poligono) | - | 305,603 | 581.9 |
 | 6 · radios >= 90% en el buffer | 546 | 306,700 | 749.5 |
-| 7a · + anillos urbanos | 593 | 332,818 | 768.1 |
-| 7b · + vecinos de los anillos | 606 | 334,807 | 973.8 |
-| 8 · + huecos = final | 609 | 334,837 | 974.7 |
+| 7a · + anillos urbanos | 551 | 308,926 | 752.8 |
+| 7b · + vecinos de los anillos | 557 | 309,267 | 797.1 |
+| 8 · + huecos = final | 558 | 309,281 | 797.5 |
 
 En los pasos 1, 4 y 5 el limite es un poligono y las personas son las de los radios cuyo punto interior cae adentro; desde el paso 6 el limite es la disolucion de radios censales completos.
 
@@ -68,21 +68,21 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 7 · Anillos urbanos iterativos y sus vecinos
 
-**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 10 km siguientes al buffer (union + 15 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 5 rondas, 47 radios urbanos (26,118 personas; por ronda: 1: 6; 2: 7; 3: 2; 4: 4; 5: 28) y 13 vecinos (1,989 personas). El limite pasa a 606 radios, 334,807 personas, 973.8 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
+**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 5 km siguientes al buffer (union + 10 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 1 rondas, 5 radios urbanos (2,226 personas; por ronda: 1: 5) y 6 vecinos (341 personas). El limite pasa a 557 radios, 309,267 personas, 797.1 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
 
 ![Paso 7]({{ site.baseurl }}/assets/extension/metodo_limite/gran_parana/paso7_anillos.webp)
 
 ## 8 · Relleno de huecos
 
-**Como.** Puede quedar un radio rodeado por el resultado sin cumplir ninguna regla (un radio rural grande entre dos barrios, o uno que el 90% del buffer dejo afuera). Se cierran los pedazos 50 m (se agrandan y despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman solo los anillos exteriores (sin agujeros) y entran los radios con al menos 90% de su area en ese poligono lleno. Las islas (pedazos separados) quedan como estan. **Resultado:** 3 radios (30 personas) en 2 hueco(s).
+**Como.** Puede quedar un radio rodeado por el resultado sin cumplir ninguna regla (un radio rural grande entre dos barrios, o uno que el 90% del buffer dejo afuera). Se cierran los pedazos 50 m (se agrandan y despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman solo los anillos exteriores (sin agujeros) y entran los radios con al menos 90% de su area en ese poligono lleno. Las islas (pedazos separados) quedan como estan. **Resultado:** 1 radios (14 personas) en 1 hueco(s).
 
 ![Paso 8]({{ site.baseurl }}/assets/extension/metodo_limite/gran_parana/paso8_huecos.webp)
 
 ## 9 · Limite final
 
-**Resultado.** La disolucion de todos los radios que entraron: **609 radios, 334,837 personas, 974.7 km2** (capa `final` de `gran_parana/limite.gpkg` y capa `gran_parana` de `limites_finales.gpkg`). Por conjunto: anillo 46, anillo_vecino 1, buffer 1, hueco 3, union 530, vecino 15, vecino_anillo 13. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (16; 1 sin rotulo porque su nombre llega roto en el archivo de origen).
+**Resultado.** La disolucion de todos los radios que entraron: **558 radios, 309,281 personas, 797.5 km2** (capa `final` de `gran_parana/limite.gpkg` y capa `gran_parana` de `limites_finales.gpkg`). Por conjunto: anillo 5, buffer 1, hueco 1, union 530, vecino 15, vecino_anillo 6. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (12; 1 sin rotulo porque su nombre llega roto en el archivo de origen).
 
 ![Paso 9]({{ site.baseurl }}/assets/extension/metodo_limite/gran_parana/paso9_final.webp)
 
-**Nota sobre el area.** El final (974.7 km2) es mas grande que el buffer (581.9 km2): 400.8 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 13 vecinos de los anillos (violeta) suman solo 1,989 personas pero 205.6 km2: son radios rurales grandes.
+**Nota sobre el area.** El final (797.5 km2) es mas grande que el buffer (581.9 km2): 223.7 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 6 vecinos de los anillos (violeta) suman solo 341 personas pero 44.3 km2: son radios rurales grandes.
 
