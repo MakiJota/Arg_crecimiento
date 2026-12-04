@@ -1,16 +1,17 @@
 ---
 title: "Gran Tucumán - Tafí Viejo"
+parent: "Aglomerados"
 permalink: /extension/limite_final_metodo_gran_tucuman__tafi_viejo/
 ---
 
 # Metodo del limite final, paso a paso: Gran Tucumán - Tafí Viejo
 
-Corrida `limite_final_v10_huecos` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `gran_tucuman__tafi_viejo/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
+Corrida `limite_final_v16` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `gran_tucuman__tafi_viejo/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
 
 Comando de la corrida:
 
 ```
-Rscript Rpipe/scripts/35_limite_final.R --buffer 20000 --capas --parte-buffer 0.9 --buffer-perc 5000 --anillo 10000 --densidad 200 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --salida limite_final_v10_huecos
+Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 10000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --anillo-iter 5000 --salida limite_final_v16
 ```
 
 ![Evolucion del limite]({{ site.baseurl }}/assets/extension/metodo_limite/gran_tucuman__tafi_viejo/evolucion.webp)
@@ -18,12 +19,12 @@ Rscript Rpipe/scripts/35_limite_final.R --buffer 20000 --capas --parte-buffer 0.
 | paso | radios | personas | km2 |
 |---|---:|---:|---:|
 | 1 · perimetro EPH | - | 1,039,047 | 293.8 |
-| 4 · union | - | 1,126,499 | 881.9 |
-| 5 · buffer (poligono) | - | 1,290,671 | 4,351.2 |
-| 6 · radios >= 90% en el buffer | 1,504 | 1,284,960 | 3,682.4 |
-| 7a · + anillos urbanos | 1,768 | 1,514,017 | 3,809.0 |
-| 7b · + vecinos de los anillos | 1,872 | 1,550,523 | 6,218.4 |
-| 8 · + huecos = final | 1,874 | 1,551,617 | 6,230.6 |
+| 4 · union | - | 1,066,198 | 556.0 |
+| 5 · buffer (poligono) | - | 1,139,432 | 1,145.4 |
+| 6 · radios >= 90% en el buffer | 1,279 | 1,143,507 | 1,491.0 |
+| 7a · + anillos urbanos | 1,471 | 1,328,904 | 1,640.1 |
+| 7b · + vecinos de los anillos | 1,579 | 1,359,449 | 3,534.9 |
+| 8 · + huecos = final | 1,591 | 1,361,414 | 3,639.4 |
 
 En los pasos 1, 4 y 5 el limite es un poligono y las personas son las de los radios cuyo punto interior cae adentro; desde el paso 6 el limite es la disolucion de radios censales completos.
 
@@ -35,51 +36,53 @@ En los pasos 1, 4 y 5 el limite es un poligono y las personas son las de los rad
 
 ## 2 · Ciudad de calles (percolacion de intersecciones)
 
-**Como.** Intersecciones de la red de calles de Overture (nodos de grado 3 o mas). Dos intersecciones quedan en el mismo grupo si estan a menos de *d* metros, y se encadena (percolacion, Arcaute et al. 2015). Se prueba *d* de 20 a 2000 m; la ciudad a cada *d* es el grupo con mas intersecciones dentro del perimetro EPH. **Que d.** El primero que cubre el **90%** del perimetro EPH es 240 m; se usa la menor capa guardada con *d* igual o mayor: **d = 380 m** (cubre el 99.4%). **Suavizado.** La ciudad se agranda 5 km para que la union no tenga dientes. **Resultado:** ciudad 248.3 km2; con el suavizado, 859.5 km2.
+**Como.** Intersecciones de la red de calles de Overture (nodos de grado 3 o mas). Dos intersecciones quedan en el mismo grupo si estan a menos de *d* metros, y se encadena (percolacion, Arcaute et al. 2015). Se prueba *d* de 20 a 2000 m; la ciudad a cada *d* es el grupo con mas intersecciones dentro del perimetro EPH. **Que d.** El primero que cubre el **90%** del perimetro EPH es 240 m; se usa la menor capa guardada con *d* igual o mayor: **d = 380 m** (cubre el 99.4%). **Suavizado.** La ciudad se agranda 2 km para que la union no tenga dientes. **Resultado:** ciudad 248.3 km2; con el suavizado, 531.4 km2.
 
 ![Paso 2]({{ site.baseurl }}/assets/extension/metodo_limite/gran_tucuman__tafi_viejo/paso2_calles.webp)
 
-## 3 · Ciudad de pixeles (MapBiomas 2024)
+## 3 · Sin ciudad de pixeles
 
-**Como.** Los pixeles urbanos de MapBiomas 2024 (30 m) se agrupan igual: dos pixeles quedan juntos si estan a menos de *d* metros (City Clustering Algorithm, Rozenfeld et al.). La ciudad a cada *d* es la mancha que tiene mas suelo urbano dentro del perimetro EPH, y la cobertura es la parte del suelo urbano del perimetro que queda en esa mancha. **Que d.** El primero con 90% es 30 m; capa usada **d = 30 m** (cubre el 98.1%). **Suavizado:** 5 km. **Resultado:** ciudad 189.4 km2; con el suavizado, 782.2 km2.
-
-![Paso 3]({{ site.baseurl }}/assets/extension/metodo_limite/gran_tucuman__tafi_viejo/paso3_pixeles.webp)
+Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la union del paso 4 es perimetro EPH U ciudad de calles. MapBiomas queda solo de fondo en los mapas.
 
 ## 4 · Union y cortes duros
 
-**Como.** Perimetro EPH U ciudad de calles suavizada U ciudad de pixeles suavizada (linea roja continua). Despues, tres cortes que valen para todo lo que sigue: (1) solo las provincias del perimetro EPH (las que tienen al menos 1% de sus personas; aca, codigo INDEC 90), con los limites que salen de disolver los radios del censo; (2) cada radio va al aglomerado cuyo perimetro EPH esta mas cerca de su punto interior; (3) los aglomerados se procesan del perimetro mas chico al mas grande y cada uno descuenta lo que ya tomaron los anteriores. **Resultado:** union 881.9 km2 antes de los cortes, 881.9 km2 despues. En Gran Tucumán - Tafí Viejo: radios excluidos por provincia 0, por estar mas cerca de otro perimetro 0, tomados antes por otro aglomerado 0.
+**Como.** Perimetro EPH U ciudad de calles suavizada (linea roja continua). Despues, tres cortes que valen para todo lo que sigue: (1) solo las provincias del perimetro EPH (las que tienen al menos 1% de sus personas; aca, codigo INDEC 90), con los limites que salen de disolver los radios del censo; (2) cada radio va al aglomerado cuyo perimetro EPH esta mas cerca de su punto interior; (3) los aglomerados se procesan del perimetro mas chico al mas grande y cada uno descuenta lo que ya tomaron los anteriores. **Resultado:** union 556.0 km2 antes de los cortes, 556.0 km2 despues. En Gran Tucumán - Tafí Viejo: radios excluidos por provincia 0, por estar mas cerca de otro perimetro 0, tomados antes por otro aglomerado 0.
 
 ![Paso 4]({{ site.baseurl }}/assets/extension/metodo_limite/gran_tucuman__tafi_viejo/paso4_union.webp)
 
-## 5 · Buffer de 20 km
+## 5 · Buffer de 5 km
 
-**Como.** La union se agranda 20 km (linea roja punteada) y se le aplican los mismos cortes. Es una zona de busqueda, no el limite: el limite se arma con radios censales en el paso 6. **Resultado:** 4,351.2 km2 antes de los cortes, 4,351.2 km2 despues.
+**Como.** La union se agranda 5 km (linea roja punteada) y se le aplican los mismos cortes. Es una zona de busqueda, no el limite: el limite se arma con radios censales en el paso 6. **Resultado:** 1,145.4 km2 antes de los cortes, 1,145.4 km2 despues.
 
 ![Paso 5]({{ site.baseurl }}/assets/extension/metodo_limite/gran_tucuman__tafi_viejo/paso5_buffer.webp)
 
 ## 6 · Radios censales con al menos 90% en el buffer
 
-**Como.** Entran los radios 2022 con al menos **90% de su area** dentro del buffer (el area se mide en una grilla de 20 m). Los colores solo describen la relacion con la union: gris, radios en la union (al menos 10% de su area o algun pixel urbano adentro); azul, sus vecinos de primer grado; verde, el resto. Un vecino azul que no esta 90% en el buffer no entra (contorno azul). **Resultado:** 1,504 radios, 1,284,960 personas, 3,682.4 km2: 1,258 grises, 56 azules y 190 verdes. Quedan afuera 1 vecinos (37 personas).
+**Como.** Entran los radios 2022 con al menos **90% de su area** dentro del buffer (el area se mide en una grilla de 20 m). Los colores solo describen la relacion con la union: gris, radios en la union (al menos 10% de su area o algun pixel urbano adentro); azul, sus vecinos de primer grado; verde, el resto. Un vecino azul que no toca el buffer (ninguna parte adentro) no entra (contorno azul). **Resultado:** 1,279 radios, 1,143,507 personas, 1,491.0 km2: 1,181 grises, 34 azules y 38 verdes. Quedan afuera 8 vecinos (3,026 personas).
+
+**Azules que tocan el buffer (`--vecinos-buffer 0`).** Un vecino de primer grado de la union entra si tiene mas del 0% de su area en el buffer (linea roja punteada): 23 radios, 8,344 personas, 518.1 km2 ademas de los que ya estaban 90% adentro (azul fuerte).
+
+**Grises fuera del buffer (`--union-entra`).** Todo radio de la union (gris) entra, aunque no este 90% en el buffer: 3 radios, 1,019 personas.
 
 ![Paso 6]({{ site.baseurl }}/assets/extension/metodo_limite/gran_tucuman__tafi_viejo/paso6_radios_buffer.webp)
 
 ## 7 · Anillos urbanos iterativos y sus vecinos
 
-**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 10 km siguientes al buffer (union + 30 km), entran los radios con al menos 10% de su area en esa zona y mas de **200 hab/km2**, y sus vecinos de primer grado tambien de mas de 200 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 10 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 5 rondas, 264 radios urbanos (229,057 personas; por ronda: 1: 56; 2: 60; 3: 81; 4: 62; 5: 5) y 104 vecinos (36,506 personas). El limite pasa a 1,872 radios, 1,550,523 personas, 6,218.4 km2. En gris claro, los radios de mas de 200 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
+**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 10 km siguientes al buffer (union + 15 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 7 rondas, 192 radios urbanos (185,397 personas; por ronda: 1: 78; 2: 31; 3: 11; 4: 24; 5: 27; 6: 15; 7: 6) y 108 vecinos (30,545 personas). El limite pasa a 1,579 radios, 1,359,449 personas, 3,534.9 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
 
 ![Paso 7]({{ site.baseurl }}/assets/extension/metodo_limite/gran_tucuman__tafi_viejo/paso7_anillos.webp)
 
 ## 8 · Relleno de huecos
 
-**Como.** Puede quedar un radio rodeado por el resultado sin cumplir ninguna regla (un radio rural grande entre dos barrios, o uno que el 90% del buffer dejo afuera). Se cierran los pedazos 50 m (se agrandan y despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman solo los anillos exteriores (sin agujeros) y entran los radios con al menos 90% de su area en ese poligono lleno. Las islas (pedazos separados) quedan como estan. **Resultado:** 2 radios (1,094 personas) en 2 hueco(s).
+**Como.** Puede quedar un radio rodeado por el resultado sin cumplir ninguna regla (un radio rural grande entre dos barrios, o uno que el 90% del buffer dejo afuera). Se cierran los pedazos 50 m (se agrandan y despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman solo los anillos exteriores (sin agujeros) y entran los radios con al menos 90% de su area en ese poligono lleno. Las islas (pedazos separados) quedan como estan. **Resultado:** 12 radios (1,965 personas) en 4 hueco(s).
 
 ![Paso 8]({{ site.baseurl }}/assets/extension/metodo_limite/gran_tucuman__tafi_viejo/paso8_huecos.webp)
 
 ## 9 · Limite final
 
-**Resultado.** La disolucion de todos los radios que entraron: **1,874 radios, 1,551,617 personas, 6,230.6 km2** (capa `final` de `gran_tucuman__tafi_viejo/limite.gpkg` y capa `gran_tucuman__tafi_viejo` de `limites_finales.gpkg`). Por conjunto: anillo 247, anillo_vecino 17, buffer 190, hueco 2, union 1,258, vecino 56, vecino_anillo 104. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (73; 19 sin rotulo porque su nombre llega roto en el archivo de origen).
+**Resultado.** La disolucion de todos los radios que entraron: **1,591 radios, 1,361,414 personas, 3,639.4 km2** (capa `final` de `gran_tucuman__tafi_viejo/limite.gpkg` y capa `gran_tucuman__tafi_viejo` de `limites_finales.gpkg`). Por conjunto: anillo 173, anillo_vecino 19, buffer 38, hueco 12, union 1,184, vecino 57, vecino_anillo 108. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (51; 15 sin rotulo porque su nombre llega roto en el archivo de origen).
 
 ![Paso 9]({{ site.baseurl }}/assets/extension/metodo_limite/gran_tucuman__tafi_viejo/paso9_final.webp)
 
-**Nota sobre el area.** El final (6,230.6 km2) es mas grande que el buffer (4,351.2 km2): 2,489.5 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 104 vecinos de los anillos (violeta) suman solo 36,506 personas pero 2,409.4 km2: son radios rurales grandes.
+**Nota sobre el area.** El final (3,639.4 km2) es mas grande que el buffer (1,145.4 km2): 2,494.0 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 108 vecinos de los anillos (violeta) suman solo 30,545 personas pero 1,894.8 km2: son radios rurales grandes.
 

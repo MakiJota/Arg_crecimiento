@@ -63,17 +63,31 @@ gpc <- file.path(RPIPE, "outputs", "percolacion", W, "percolacion.gpkg")
 gpp <- file.path(RPIPE, "outputs", sprintf("percolacion_mb_%d", ANIO), W, "percolacion_mb.gpkg")
 if (ANIO == 2022) gpp <- file.path(RPIPE, "outputs", "percolacion_mb", W, "percolacion_mb.gpkg")
 cc <- capa(gpc, paste0("ciudad_", f$d_calles))
-cp <- capa(gpp, paste0("ciudad_", f$d_pixeles))
-cc5 <- st_union(st_buffer(cc, f$buffer_perc_m)); cp5 <- st_union(st_buffer(cp, f$buffer_perc_m))
-union0 <- st_union(c(per, cc5, cp5))                       # union antes de los cortes
+# corrida con --sin-pixeles (d_pixeles vacio): sin ciudad de pixeles
+CON_PIX <- !is.na(f$d_pixeles)
+cp <- if (CON_PIX) capa(gpp, paste0("ciudad_", f$d_pixeles)) else NULL
+cc5 <- st_union(st_buffer(cc, f$buffer_perc_m)); cp5 <- if (CON_PIX) st_union(st_buffer(cp, f$buffer_perc_m)) else NULL
+union0 <- if (CON_PIX) st_union(c(per, cc5, cp5)) else st_union(c(per, cc5))   # union antes de los cortes
 buf0 <- st_union(st_buffer(union0, f$buffer_m))            # union + buffer antes de los cortes
 
 # conjuntos del resultado, en el orden en que se agregan
 en_buf <- rad$en_buffer %in% TRUE
 an <- rad$anillo %in% TRUE | rad$anillo_vecino %in% TRUE
 va <- rad$vecino_anillo %in% TRUE
-hu <- rad$conjunto %in% "hueco"
-etapa <- list(e6 = en_buf, e7a = en_buf | an, e7b = en_buf | an | va, e8 = en_buf | an | va | hu)
+# huecos: los radios del final (capa `final` de 35, por punto interior) que no entraron por ninguna otra regla. La
+# etiqueta conjunto no alcanza: 35 marca "hueco" solo si el radio no tenia otra (un vecino azul rellenado queda "vecino")
+VEC_U <- isTRUE(as.logical(f$vecinos_union))   # corrida con --vecinos-union: los azules entran en el paso 6
+UE <- isTRUE(as.logical(f$union_entra))   # corrida con --union-entra: todos los grises entran en el paso 6
+AIT <- if (is.null(f$anillo_iter_m) || is.na(f$anillo_iter_m)) f$anillo_m else f$anillo_iter_m   # anillo de las rondas 2+
+gris_fuera <- UE & rad$en_union %in% TRUE & !en_buf
+VB <- if (is.null(f$vecinos_buffer)) NA else f$vecinos_buffer   # corrida con --vecinos-buffer: azules que tocan el buffer
+if (!is.na(VB)) VEC_U <- FALSE
+azul_entra <- rad$vecino %in% TRUE & (VEC_U | (!is.na(VB) & rad$share_limite > VB))
+e6 <- en_buf | azul_entra | gris_fuera
+en_final <- lengths(st_intersects(st_point_on_surface(st_geometry(rad)), final)) > 0
+hu <- en_final & !(e6 | an | va)
+if (any(!en_final & (e6 | an | va))) warning("hay radios de las reglas 6-7 fuera de la capa final")
+etapa <- list(e6 = e6, e7a = e6 | an, e7b = e6 | an | va, e8 = e6 | an | va | hu)
 disolver <- function(m) st_union(st_make_valid(st_geometry(rad[m, ])))
 lim6 <- disolver(etapa$e6); lim7a <- disolver(etapa$e7a); lim7b <- disolver(etapa$e7b); lim8 <- disolver(etapa$e8)
 chk <- abs(km2(lim8) - km2(final)) / km2(final)
@@ -106,7 +120,7 @@ corta <- function(z) {
 }
 zonas <- list(corta(st_buffer(union0, f$buffer_m + f$anillo_m)))
 if (f$rondas_anillo > 1) for (k in 2:f$rondas_anillo)
-  zonas[[k]] <- corta(st_buffer(st_union(st_geometry(rad[an & rad$ronda %in% (k - 1), ])), f$anillo_m))
+  zonas[[k]] <- corta(st_buffer(st_union(st_geometry(rad[(an | rad$anillo_vecino %in% TRUE) & rad$ronda %in% (k - 1), ])), AIT))
 
 # cierre de huecos sobre el resultado antes de rellenar
 cerrado <- st_union(st_buffer(lim7b, CERRAR))
@@ -183,22 +197,30 @@ curva_y_mapa <- function(cv, dsel, ciudad, ciudad5, titulo, etiqueta, color) {
     geom_sf(data = ciudad5, fill = NA, colour = color, linetype = "42", linewidth = 0.5) + negro(ciudad5) + vista()
   list(g = g1 + g2 + plot_layout(widths = c(1, 1.6)), dc = dc)
 }
-cvc <- read.csv(file.path(dirname(gpc), "curva.csv")); cvp <- read.csv(file.path(dirname(gpp), "curva.csv"))
+cvc <- read.csv(file.path(dirname(gpc), "curva.csv"))
 r2 <- curva_y_mapa(cvc, f$d_calles, cc, cc5, "Paso 2 · Ciudad de calles", "Percolacion de intersecciones", "#2c7fb8")
 guardar(r2$g, "paso2_calles.png", w = 12, h = 6.6)
-r3 <- curva_y_mapa(cvp, f$d_pixeles, cp, cp5, sprintf("Paso 3 · Ciudad de pixeles (MapBiomas %d)", ANIO),
-                   "Percolacion de pixeles urbanos", "#7b1d3a")
-guardar(r3$g, "paso3_pixeles.png", w = 12, h = 6.6)
-cob_c <- cvc$cobertura_eph[cvc$d == f$d_calles]; cob_p <- cvp$cobertura_eph[cvp$d == f$d_pixeles]
+unlink(file.path(OUT, "paso3_pixeles.png"))
+if (CON_PIX) {
+  cvp <- read.csv(file.path(dirname(gpp), "curva.csv"))
+  r3 <- curva_y_mapa(cvp, f$d_pixeles, cp, cp5, sprintf("Paso 3 · Ciudad de pixeles (MapBiomas %d)", ANIO),
+                     "Percolacion de pixeles urbanos", "#7b1d3a")
+  guardar(r3$g, "paso3_pixeles.png", w = 12, h = 6.6)
+  cob_p <- cvp$cobertura_eph[cvp$d == f$d_pixeles]
+}
+cob_c <- cvc$cobertura_eph[cvc$d == f$d_calles]
 
 # ---- 4 · union
-p4 <- ggplot() + base("Paso 4 · Union", sprintf("EPH U calles (%g km) U pixeles (%g km), recortada: %s km2", f$buffer_perc_m / 1000,
-                                               f$buffer_perc_m / 1000, fmt(km2(union_sb), 1))) +
+LAB_C <- sprintf("calles + %g km", f$buffer_perc_m / 1000); LAB_P <- sprintf("pixeles + %g km", f$buffer_perc_m / 1000)
+p4 <- ggplot() + base("Paso 4 · Union", if (CON_PIX) sprintf("EPH U calles (%g km) U pixeles (%g km), recortada: %s km2",
+                                                              f$buffer_perc_m / 1000, f$buffer_perc_m / 1000, fmt(km2(union_sb), 1)) else
+                       sprintf("EPH U calles (%g km), recortada: %s km2", f$buffer_perc_m / 1000, fmt(km2(union_sb), 1))) +
   geom_sf(data = union_sb, fill = "#fde0dd", colour = NA) + eph_capa() +
-  geom_sf(data = cc5, aes(colour = "calles + 5 km"), fill = NA, linewidth = 0.45, linetype = "42") +
-  geom_sf(data = cp5, aes(colour = "pixeles + 5 km"), fill = NA, linewidth = 0.45, linetype = "42") +
+  geom_sf(data = cc5, aes(colour = LAB_C), fill = NA, linewidth = 0.45, linetype = "42") +
+  { if (CON_PIX) geom_sf(data = cp5, aes(colour = LAB_P), fill = NA, linewidth = 0.45, linetype = "42") } +
   geom_sf(data = union_sb, aes(colour = "union (linea roja)"), fill = NA, linewidth = 0.6) + negro(union_sb) +
-  leyenda_lineas("calles + 5 km" = "#2c7fb8", "pixeles + 5 km" = "#7b1d3a", "union (linea roja)" = "#d7191c") + vista()
+  scale_colour_manual(NULL, values = setNames(c("#2c7fb8", "#7b1d3a", "#d7191c"), c(LAB_C, LAB_P, "union (linea roja)")),
+                      breaks = c(LAB_C, if (CON_PIX) LAB_P, "union (linea roja)")) + vista()
 guardar(p4, "paso4_union.png")
 
 # ---- 5 · buffer
@@ -211,14 +233,21 @@ p5 <- ggplot() + base("Paso 5 · Buffer", sprintf("union + %g km, recortada por 
 guardar(p5, "paso5_buffer.png")
 
 # ---- 6 · radios con al menos 90% en el buffer
+# con --vecinos-union un azul entra por el paso 6 aunque su etiqueta sea anillo (la marca vecino manda)
+vflag <- if (VEC_U || !is.na(VB)) rad$vecino %in% TRUE else rad$conjunto %in% "vecino"
+LAB_VE <- if (VEC_U) "vecino fuera del buffer: entra igual" else sprintf("vecino con mas de %g%% en el buffer: entra", 100 * VB)
 cat6 <- ifelse(rad$conjunto %in% "union", "en la union (gris)",
-        ifelse(rad$conjunto %in% "vecino" & en_buf, "vecino de la union, en el buffer (azul)",
+        ifelse(vflag & en_buf, "vecino de la union, en el buffer (azul)",
         ifelse(rad$conjunto %in% "buffer", "solo buffer (verde)",
-        ifelse(rad$conjunto %in% "vecino", "vecino fuera del buffer: no entra", NA))))
+        ifelse(vflag & azul_entra, LAB_VE, ifelse(vflag, "vecino fuera del buffer: no entra", NA)))))
 r6 <- rad[!is.na(cat6), ]; r6$cat <- cat6[!is.na(cat6)]
 col6 <- c("en la union (gris)" = "grey70", "vecino de la union, en el buffer (azul)" = "#a9cce3",
-          "solo buffer (verde)" = "#a1d99b", "vecino fuera del buffer: no entra" = "#f2f7fb")
-p6 <- ggplot() + base("Paso 6 · Radios censales con al menos 90% en el buffer",
+          "solo buffer (verde)" = "#a1d99b")
+col6 <- c(col6, setNames("#3182bd", LAB_VE), "vecino fuera del buffer: no entra" = "#f2f7fb")
+col6 <- col6[names(col6) %in% r6$cat]
+p6 <- ggplot() + base(if (VEC_U) "Paso 6 · Radios con al menos 90% en el buffer y vecinos de la union" else
+                        if (!is.na(VB) || UE) "Paso 6 · Radios en el buffer, la union entera y los vecinos que tocan el buffer" else
+                          "Paso 6 · Radios censales con al menos 90% en el buffer",
                       sprintf("%s radios, %s personas, %s km2", fmt(sum(etapa$e6)), fmt(sum(rad$personas[etapa$e6])), fmt(km2(lim6), 1))) +
   geom_sf(data = r6, aes(fill = cat), colour = "white", linewidth = 0.03) +
   geom_sf(data = r6[r6$cat == "vecino fuera del buffer: no entra", ], fill = NA, colour = "#3182bd", linewidth = 0.25) +
@@ -236,7 +265,9 @@ rondas_n <- sort(unique(rad$ronda[an]))
 col7 <- c(setNames(colorRampPalette(c("#fdae61", "#a63603"))(length(rondas_n)), paste0("ronda ", rondas_n)[seq_along(rondas_n)]),
           "vecino del anillo (violeta)" = "#c2a5cf")
 zon <- do.call(rbind, lapply(seq_along(zonas), function(k) st_sf(ronda = k, geometry = st_union(zonas[[k]]))))
-p7 <- ggplot() + base("Paso 7 · Anillos urbanos de 10 km, iterativos",
+p7 <- ggplot() + base(if (AIT != f$anillo_m) sprintf("Paso 7 · Anillo urbano de %g km, despues %g km alrededor de cada radio agregado",
+                                                    f$anillo_m / 1000, AIT / 1000) else
+                        sprintf("Paso 7 · Anillos urbanos de %g km, iterativos", f$anillo_m / 1000),
                       sprintf("%d rondas: +%s radios urbanos, +%s vecinos de cualquier densidad. Gris claro: radios > %g hab/km2 que no entran",
                               f$rondas_anillo, fmt(sum(an)), fmt(sum(va)), f$densidad_umbral)) +
   geom_sf(data = densos, fill = "grey85", colour = NA) +
@@ -284,6 +315,7 @@ if (length(paneles)) {
 col9 <- c(union = "grey70", vecino = "#a9cce3", buffer = "#a1d99b", anillo = "#fdae61", anillo_vecino = "#fee08b",
           vecino_anillo = "#c2a5cf", hueco = "#8c8c8c")
 r9 <- rad[etapa$e8, ]
+r9$conjunto[hu[etapa$e8]] <- "hueco"   # para el mapa y la tabla: los rellenados como hueco
 p9 <- ggplot() + base("Paso 9 · Limite final",
                       sprintf("%s radios censales 2022, %s personas, %s km2", fmt(f$radios_final), fmt(f$personas_final), fmt(f$km2_final, 1))) +
   geom_sf(data = r9, aes(fill = conjunto), colour = "white", linewidth = 0.03) +
@@ -319,7 +351,8 @@ tab <- data.frame(
 # ---- METODO.md
 n <- f$nombre
 nr <- function(m) fmt(sum(m)); np <- function(m) fmt(sum(rad$personas[m]))
-vec_fuera <- rad$conjunto %in% "vecino" & !en_buf
+vec_fuera <- if (VEC_U) vflag & !en_buf else vflag & !en_buf & !azul_entra   # con --vecinos-union: los que entran; si no, los que quedan afuera
+azul_vb <- !VEC_U & azul_entra & !en_buf
 por_ronda <- vapply(rondas_n, function(k) sum(an & rad$ronda %in% k), numeric(1))
 md <- c(
   sprintf("# Metodo del limite final, paso a paso: %s", n), "",
@@ -331,7 +364,9 @@ md <- c(
   "```",
   sprintf(paste("Rscript Rpipe/scripts/35_limite_final.R --buffer %d --capas --parte-buffer %g --buffer-perc %d --anillo %d",
                 "--densidad %g --corte-provincia --mas-cercano --secuencial --cobertura %g --vecinos-anillo --rellenar-huecos",
-                "--cerrar-huecos --salida %s"), f$buffer_m, PARTE_BUFFER, f$buffer_perc_m, f$anillo_m, f$densidad_umbral, COBERTURA, ORIGEN),
+                "--cerrar-huecos%s%s%s%s%s --salida %s"), f$buffer_m, PARTE_BUFFER, f$buffer_perc_m, f$anillo_m, f$densidad_umbral, COBERTURA,
+          if (CON_PIX) "" else " --sin-pixeles", if (VEC_U) " --vecinos-union" else "", if (UE) " --union-entra" else "", if (!is.na(VB)) sprintf(" --vecinos-buffer %g", VB) else "",
+          if (AIT != f$anillo_m) sprintf(" --anillo-iter %d", AIT) else "", ORIGEN),
   "```", "",
   "![Evolucion del limite](metodo/evolucion.png)", "",
   "| paso | radios | personas | km2 |", "|---|---:|---:|---:|",
@@ -360,6 +395,9 @@ md <- c(
           100 * COBERTURA, r2$dc, f$d_calles, fmt(100 * cob_c, 1), f$buffer_perc_m / 1000, fmt(km2(cc), 1), fmt(km2(cc5), 1)), "",
   "![Paso 2](metodo/paso2_calles.png)", "",
 
+  if (!CON_PIX) c("## 3 · Sin ciudad de pixeles", "",
+                 paste("Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la union del paso 4 es",
+                       "perimetro EPH U ciudad de calles. MapBiomas queda solo de fondo en los mapas."), "") else c(
   sprintf("## 3 · Ciudad de pixeles (MapBiomas %d)", ANIO),
   "",
   sprintf(paste("**Como.** Los pixeles urbanos de MapBiomas %d (30 m) se agrupan igual: dos pixeles quedan juntos si estan a",
@@ -368,38 +406,57 @@ md <- c(
                 "en esa mancha. **Que d.** El primero con %g%% es %s m; capa usada **d = %s m** (cubre el %s%%). **Suavizado:**",
                 "%g km. **Resultado:** ciudad %s km2; con el suavizado, %s km2."),
           ANIO, 100 * COBERTURA, r3$dc, f$d_pixeles, fmt(100 * cob_p, 1), f$buffer_perc_m / 1000, fmt(km2(cp), 1), fmt(km2(cp5), 1)), "",
-  "![Paso 3](metodo/paso3_pixeles.png)", "",
+  "![Paso 3](metodo/paso3_pixeles.png)", ""),
 
   "## 4 · Union y cortes duros",
   "",
-  sprintf(paste("**Como.** Perimetro EPH U ciudad de calles suavizada U ciudad de pixeles suavizada (linea roja continua).",
+  sprintf(paste("**Como.** Perimetro EPH U ciudad de calles suavizada%s (linea roja continua).",
                 "Despues, tres cortes que valen para todo lo que sigue: (1) solo las provincias del perimetro EPH (las que tienen",
                 "al menos 1%% de sus personas; aca, codigo INDEC %s), con los limites que salen de disolver los radios del censo; (2) cada",
                 "radio va al aglomerado cuyo perimetro EPH esta mas cerca de su punto interior; (3) los aglomerados se procesan",
                 "del perimetro mas chico al mas grande y cada uno descuenta lo que ya tomaron los anteriores. **Resultado:**",
                 "union %s km2 antes de los cortes, %s km2 despues. En %s: radios excluidos por provincia %s, por estar mas",
                 "cerca de otro perimetro %s, tomados antes por otro aglomerado %s."),
-          paste(prov, collapse = ", "), fmt(km2(union0), 1), fmt(km2(union_sb), 1), n, fmt(f$radios_excluidos_provincia),
+          if (CON_PIX) " U ciudad de pixeles suavizada" else "", paste(prov, collapse = ", "), fmt(km2(union0), 1), fmt(km2(union_sb), 1), n, fmt(f$radios_excluidos_provincia),
           fmt(f$radios_excluidos_mas_cercano), fmt(f$radios_tomados_antes)), "",
   "![Paso 4](metodo/paso4_union.png)", "",
 
-  "## 5 · Buffer de 20 km",
+  sprintf("## 5 · Buffer de %g km", f$buffer_m / 1000),
   "",
   sprintf(paste("**Como.** La union se agranda %g km (linea roja punteada) y se le aplican los mismos cortes. Es una zona de",
                 "busqueda, no el limite: el limite se arma con radios censales en el paso 6. **Resultado:** %s km2 antes de",
                 "los cortes, %s km2 despues."), f$buffer_m / 1000, fmt(km2(buf0), 1), fmt(km2(limite), 1)), "",
   "![Paso 5](metodo/paso5_buffer.png)", "",
 
+  if (VEC_U) "## 6 · Radios con al menos 90% en el buffer y vecinos de primer grado de la union" else
   "## 6 · Radios censales con al menos 90% en el buffer",
   "",
+  if (VEC_U) sprintf(paste("**Como.** Entran los radios 2022 con al menos **%g%% de su area** dentro del buffer (el area se mide",
+                "en una grilla de 20 m) y, ademas, **todos los vecinos de primer grado de la union** (`--vecinos-union`), esten o",
+                "no en el buffer. Gris, radios en la union (al menos %g%% de su area o algun pixel urbano adentro); azul claro,",
+                "vecinos dentro del buffer; azul fuerte, vecinos que no estan %g%% en el buffer y entran igual; verde, el resto.",
+                "**Resultado:** %s radios, %s personas, %s km2: %s grises, %s azules (%s de ellos fuera del buffer, %s personas)",
+                "y %s verdes."),
+          100 * PARTE_BUFFER, 100 * PARTE, 100 * PARTE_BUFFER, nr(etapa$e6), np(etapa$e6), fmt(km2(lim6), 1),
+          nr(rad$conjunto %in% "union" & etapa$e6), nr(vflag & etapa$e6), nr(vec_fuera), np(vec_fuera),
+          nr(rad$conjunto %in% "buffer" & etapa$e6)) else
   sprintf(paste("**Como.** Entran los radios 2022 con al menos **%g%% de su area** dentro del buffer (el area se mide en una",
                 "grilla de 20 m). Los colores solo describen la relacion con la union: gris, radios en la union (al menos %g%%",
                 "de su area o algun pixel urbano adentro); azul, sus vecinos de primer grado; verde, el resto. Un vecino azul",
-                "que no esta %g%% en el buffer no entra (contorno azul). **Resultado:** %s radios, %s personas, %s km2:",
+                "que no %s no entra (contorno azul). **Resultado:** %s radios, %s personas, %s km2:",
                 "%s grises, %s azules y %s verdes. Quedan afuera %s vecinos (%s personas)."),
-          100 * PARTE_BUFFER, 100 * PARTE, 100 * PARTE_BUFFER, nr(etapa$e6), np(etapa$e6), fmt(km2(lim6), 1),
+          100 * PARTE_BUFFER, 100 * PARTE,
+          if (is.na(VB)) sprintf("esta %g%% en el buffer", 100 * PARTE_BUFFER) else if (VB == 0) "toca el buffer (ninguna parte adentro)" else
+            sprintf("tiene mas de %g%% en el buffer", 100 * VB),
+          nr(etapa$e6), np(etapa$e6), fmt(km2(lim6), 1),
           nr(rad$conjunto %in% "union" & en_buf), nr(rad$conjunto %in% "vecino" & en_buf), nr(rad$conjunto %in% "buffer"),
           nr(vec_fuera), np(vec_fuera)), "",
+  if (!is.na(VB)) c(sprintf(paste("**Azules que tocan el buffer (`--vecinos-buffer %g`).** Un vecino de primer grado de la union",
+                                  "entra si tiene mas del %g%% de su area en el buffer (linea roja punteada): %s radios, %s personas, %s km2",
+                                  "ademas de los que ya estaban %g%% adentro (azul fuerte)."), VB, 100 * VB, nr(azul_vb), np(azul_vb),
+                            fmt(sum(rad$km2[azul_vb]), 1), 100 * PARTE_BUFFER), "") else NULL,
+  if (UE) c(sprintf(paste("**Grises fuera del buffer (`--union-entra`).** Todo radio de la union (gris) entra, aunque no este %g%%",
+                          "en el buffer: %s radios, %s personas."), 100 * PARTE_BUFFER, nr(gris_fuera), np(gris_fuera)), "") else NULL,
   "![Paso 6](metodo/paso6_radios_buffer.png)", "",
 
   "## 7 · Anillos urbanos iterativos y sus vecinos",
@@ -413,7 +470,7 @@ md <- c(
                 "urbanos (%s personas; por ronda: %s) y %s vecinos (%s personas). El limite pasa a %s radios, %s personas,",
                 "%s km2. En gris claro, los radios de mas de %g hab/km2 de la ventana que no entran: estan fuera del alcance de",
                 "los anillos o en otro aglomerado."),
-          f$anillo_m / 1000, (f$buffer_m + f$anillo_m) / 1000, 100 * PARTE, f$densidad_umbral, f$densidad_umbral, f$anillo_m / 1000,
+          f$anillo_m / 1000, (f$buffer_m + f$anillo_m) / 1000, 100 * PARTE, f$densidad_umbral, f$densidad_umbral, AIT / 1000,
           f$rondas_anillo, nr(an), np(an), paste(sprintf("%d: %s", rondas_n, fmt(por_ronda)), collapse = "; "), nr(va), np(va),
           nr(etapa$e7b), np(etapa$e7b), fmt(km2(lim7b), 1), f$densidad_umbral), "",
   "![Paso 7](metodo/paso7_anillos.png)", "",
@@ -452,6 +509,7 @@ if ("--sitio" %in% args) {
   DOCS <- file.path(RPIPE, "docs")
   DCOL <- file.path(DOCS, "_limite"); dir.create(DCOL, showWarnings = FALSE)
   dimg <- file.path(DOCS, "assets", "extension", "metodo_limite", S)
+  unlink(dimg, recursive = TRUE)   # sin mapas viejos de otra corrida (p. ej. paso3_pixeles)
   dir.create(dimg, recursive = TRUE, showWarnings = FALSE)
   for (fp in list.files(OUT, "png$", full.names = TRUE)) {
     im <- magick::image_read(fp)
@@ -459,7 +517,7 @@ if ("--sitio" %in% args) {
     magick::image_write(im, file.path(dimg, sub("png$", "webp", basename(fp))), format = "webp", quality = 85)
   }
   pag <- gsub("\\]\\(metodo/([^)]+)\\.png\\)", sprintf("]({{ site.baseurl }}/assets/extension/metodo_limite/%s/\\1.webp)", S), md)
-  pag <- c("---", sprintf('title: "%s"', n), sprintf("permalink: /extension/limite_final_metodo_%s/", S), "---", "", pag)
+  pag <- c("---", sprintf('title: "%s"', n), 'parent: "Aglomerados"', sprintf("permalink: /extension/limite_final_metodo_%s/", S), "---", "", pag)
   writeLines(enc2utf8(pag), file.path(DCOL, sprintf("limite_final_metodo_%s.md", S)), useBytes = TRUE)
   cat("pagina del sitio: docs/_limite/", sprintf("limite_final_metodo_%s.md", S), "\n", sep = "")
 
@@ -497,21 +555,55 @@ if ("--sitio" %in% args) {
           "solo las provincias del perimetro EPH; cada radio va al aglomerado de perimetro EPH mas cercano; los aglomerados se",
           "procesan del mas chico al mas grande y cada uno descuenta lo que tomaron los anteriores. Ningun radio queda en dos."),
     sprintf("5. **Buffer de %g km** alrededor de la union, con los mismos cortes. Es la zona de busqueda.", km(f$buffer_m)),
-    sprintf("6. **Radios censales con al menos %g%% de su area en el buffer.** El limite se arma con radios completos.",
-            100 * PARTE_BUFFER),
-    sprintf(paste("7. **Anillos urbanos iterativos.** En los %g km siguientes entran los radios de mas de %g hab/km2 y sus",
+    if (!is.na(VB) || UE) sprintf(paste("6. **Radios censales completos.** Entran los radios con al menos %g%% de su area en el",
+                                        "buffer%s%s. Gris: radios con al menos %g%% de su area, o con suelo urbano, dentro de la",
+                                        "union; azul: sus vecinos de primer grado."), 100 * PARTE_BUFFER,
+                                  if (UE) "; **todos los grises**, esten o no en el buffer" else "",
+                                  if (!is.na(VB)) (if (VB == 0) "; y **los azules que tienen alguna parte en el buffer**" else
+                                                     sprintf("; y los azules con mas de %g%% en el buffer", 100 * VB)) else "",
+                                  100 * PARTE) else
+    if (VEC_U) sprintf(paste("6. **Radios censales con al menos %g%% de su area en el buffer, mas los vecinos de primer grado",
+                             "de la union** (los radios que tocan a los de la union entran aunque no esten en el buffer). El",
+                             "limite se arma con radios completos."), 100 * PARTE_BUFFER) else
+    sprintf("6. **Radios censales con al menos %g%% de su area en el buffer%s.** El limite se arma con radios completos.",
+            100 * PARTE_BUFFER, if (UE) ", mas todos los radios de la union (grises), esten o no en el buffer" else ""),
+    sprintf(paste("7. **Anillos urbanos iterativos.** En los %g km siguientes al buffer entran los radios de mas de %g hab/km2 y sus",
                   "vecinos tambien densos; alrededor de cada radio agregado se abre otro anillo de %g km, hasta que no",
                   "aparecen nuevos. Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad,",
-                  "una sola vez."), km(f$anillo_m), f$densidad_umbral, km(f$anillo_m)),
+                  "una sola vez."), km(f$anillo_m), f$densidad_umbral, km(AIT)),
     sprintf(paste("8. **Relleno de huecos.** Los radios encerrados por el resultado entran (con un cierre de %g m, para que",
                   "cuente el hueco entre dos pedazos que se tocan en una esquina). Las islas quedan como estan."), CERRAR),
     "9. **Limite final.** La disolucion de todos los radios que entraron.", "",
+    "## Parametros de la corrida", "",
+    "| parametro | valor |", "|---|---:|",
+    sprintf("| cobertura del perimetro EPH que fija el *d* de la percolacion | %g%% |", 100 * COBERTURA),
+    sprintf("| suavizado de la ciudad de calles (linea roja continua) | %g km |", km(f$buffer_perc_m)),
+    sprintf("| buffer alrededor de la union (linea roja punteada) | %g km |", km(f$buffer_m)),
+    sprintf("| parte del radio dentro del buffer | %g%% |", 100 * PARTE_BUFFER),
+    if (UE) "| radios de la union (grises) | entran todos |" else NULL,
+    if (!is.na(VB)) sprintf("| vecinos de la union (azules) | entran si %s |", if (VB == 0) "tocan el buffer por dentro" else sprintf("tienen mas de %g%% en el buffer", 100 * VB)) else NULL,
+    sprintf("| primer anillo urbano, despues del buffer (linea naranja punteada) | %g km |", km(f$anillo_m)),
+    sprintf("| anillo alrededor de cada radio agregado | %g km |", km(AIT)),
+    sprintf("| densidad urbana | mas de %g hab/km2 |", f$densidad_umbral),
+    sprintf("| cierre antes de rellenar huecos | %g m |", CERRAR), "",
     "## Aglomerados", "",
+    sprintf(paste("Los %d aglomerados tienen su pagina paso a paso, en la seccion **Aglomerados** del menu. Totales:",
+                  "%s radios, %s personas, %s km2."), nrow(rr), fmt(sum(rr$radios_final)), fmt(sum(rr$personas_final)),
+            fmt(round(sum(rr$km2_final), 1))), "",
     "| aglomerado | radios | personas | km2 |", "|---|---:|---:|---:|",
     sprintf("| [%s]({{ site.baseurl }}/extension/limite_final_metodo_%s/) | %s | %s | %s |", rr$nombre, rr$slug,
             fmt(rr$radios_final), fmt(rr$personas_final), fmt(rr$km2_final, 1)), "",
     "Radios del censo 2022 (INDEC). Calles: Overture Maps. Suelo urbano: MapBiomas Argentina.")
   writeLines(enc2utf8(metodo), file.path(DCOL, "metodo.md"), useBytes = TRUE)
+  # pagina "Aglomerados": encabezado del menu con un hijo por aglomerado
+  ag_pag <- c("---", 'title: "Aglomerados"', "nav_order: 2", "has_children: true",
+              "permalink: /extension/limite_final_metodo/aglomerados/", "---", "",
+              "# Aglomerados", "",
+              sprintf("El limite final de cada aglomerado, paso a paso (corrida `%s`). El metodo esta en [Metodo]({{ site.baseurl }}/extension/limite_final_metodo/).", ORIGEN), "",
+              "| aglomerado | radios | personas | km2 |", "|---|---:|---:|---:|",
+              sprintf("| [%s]({{ site.baseurl }}/extension/limite_final_metodo_%s/) | %s | %s | %s |", rr$nombre, rr$slug,
+                      fmt(rr$radios_final), fmt(rr$personas_final), fmt(rr$km2_final, 1)))
+  writeLines(enc2utf8(ag_pag), file.path(DCOL, "aglomerados.md"), useBytes = TRUE)
 }
 cat("METODO.md y", length(list.files(OUT, "png$")), "mapas en", ORIG, "\n")
 print(tab)
