@@ -6,12 +6,12 @@ permalink: /extension/limite_final_metodo_rio_gallegos/
 
 # Metodo del limite final, paso a paso: Río Gallegos
 
-Corrida `limite_final_v17` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `rio_gallegos/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
+Corrida `limite_final_v18` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `rio_gallegos/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
 
 Comando de la corrida:
 
 ```
-Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 5000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --salida limite_final_v17
+Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 5000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0.05 --salida limite_final_v18
 ```
 
 ![Evolucion del limite]({{ site.baseurl }}/assets/extension/metodo_limite/rio_gallegos/evolucion.webp)
@@ -21,10 +21,10 @@ Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9
 | 1 · perimetro EPH | - | 113,121 | 42.2 |
 | 4 · union | - | 114,447 | 105.2 |
 | 5 · buffer (poligono) | - | 114,567 | 321.0 |
-| 6 · radios >= 90% en el buffer | 165 | 115,634 | 10,867.9 |
-| 7a · + anillos urbanos | 165 | 115,634 | 10,867.9 |
-| 7b · + vecinos de los anillos | 165 | 115,634 | 10,867.9 |
-| 8 · + huecos = final | 165 | 115,634 | 10,867.9 |
+| 6 · radios >= 90% en el buffer | 164 | 115,606 | 5,012.3 |
+| 7a · + anillos urbanos | 164 | 115,606 | 5,012.3 |
+| 7b · + vecinos de los anillos | 164 | 115,606 | 5,012.3 |
+| 8 · + huecos = final | 164 | 115,606 | 5,012.3 |
 
 En los pasos 1, 4 y 5 el limite es un poligono y las personas son las de los radios cuyo punto interior cae adentro; desde el paso 6 el limite es la disolucion de radios censales completos.
 
@@ -58,9 +58,9 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 6 · Radios censales con al menos 90% en el buffer
 
-**Como.** Entran los radios 2022 con al menos **90% de su area** dentro del buffer (el area se mide en una grilla de 20 m). Los colores solo describen la relacion con la union: gris, radios en la union (al menos 10% de su area o algun pixel urbano adentro); azul, sus vecinos de primer grado; verde, el resto. Un vecino azul que no toca el buffer (ninguna parte adentro) no entra (contorno azul). **Resultado:** 165 radios, 115,634 personas, 10,867.9 km2: 162 grises, 1 azules y 0 verdes. Quedan afuera 1 vecinos (8 personas).
+**Como.** Entran los radios 2022 con al menos **90% de su area** dentro del buffer (el area se mide en una grilla de 20 m). Los colores solo describen la relacion con la union: gris, radios en la union (al menos 10% de su area o algun pixel urbano adentro); azul, sus vecinos de primer grado; verde, el resto. Un vecino azul que no tiene mas de 5% en el buffer no entra (contorno azul). **Resultado:** 164 radios, 115,606 personas, 5,012.3 km2: 162 grises, 1 azules y 0 verdes. Quedan afuera 2 vecinos (36 personas).
 
-**Azules que tocan el buffer (`--vecinos-buffer 0`).** Un vecino de primer grado de la union entra si tiene mas del 0% de su area en el buffer (linea roja punteada): 1 radios, 28 personas, 5,855.7 km2 ademas de los que ya estaban 90% adentro (azul fuerte).
+**Azules que tocan el buffer (`--vecinos-buffer 0.05`).** Un vecino de primer grado de la union entra si tiene mas del 5% de su area en el buffer (linea roja punteada): 0 radios, 0 personas, 0.0 km2 ademas de los que ya estaban 90% adentro (azul fuerte).
 
 **Grises fuera del buffer (`--union-entra`).** Todo radio de la union (gris) entra, aunque no este 90% en el buffer: 1 radios, 1,039 personas.
 
@@ -68,19 +68,19 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 7 · Anillos urbanos iterativos y sus vecinos
 
-**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 5 km siguientes al buffer (union + 10 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 0 rondas, 0 radios urbanos (0 personas; por ronda: ) y 0 vecinos (0 personas). El limite pasa a 165 radios, 115,634 personas, 10,867.9 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
+**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 5 km siguientes al buffer (union + 10 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 0 rondas, 0 radios urbanos (0 personas; por ronda: ) y 0 vecinos (0 personas). El limite pasa a 164 radios, 115,606 personas, 5,012.3 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
 
 ![Paso 7]({{ site.baseurl }}/assets/extension/metodo_limite/rio_gallegos/paso7_anillos.webp)
 
 ## 8 · Relleno de huecos
 
-**Como.** Puede quedar un radio rodeado por el resultado sin cumplir ninguna regla (un radio rural grande entre dos barrios, o uno que el 90% del buffer dejo afuera). Se cierran los pedazos 50 m (se agrandan y despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman solo los anillos exteriores (sin agujeros) y entran los radios con al menos 90% de su area en ese poligono lleno. Las islas (pedazos separados) quedan como estan. **Resultado:** 0 radios (0 personas) en 0 hueco(s).
+**Como.** Puede quedar un radio rodeado por el resultado sin cumplir ninguna regla (un radio rural grande entre dos barrios, o uno que el 90% del buffer dejo afuera). Se cierran los pedazos 50 m (se agrandan y despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman solo los anillos exteriores (sin agujeros) y entran los radios con al menos 90% de su area en ese poligono lleno. Las islas (pedazos separados) quedan como estan. **Bahias** (`--borde-comun 0.9`): un radio casi encerrado pero abierto al exterior por una franja tambien entra si al menos el 90% de su borde toca el resultado; se repite hasta que no entra ninguno. Se cuentan junto con los huecos. **Resultado:** 0 radios (0 personas) en 0 hueco(s).
 
 ## 9 · Limite final
 
-**Resultado.** La disolucion de todos los radios que entraron: **165 radios, 115,634 personas, 10,867.9 km2** (capa `final` de `rio_gallegos/limite.gpkg` y capa `rio_gallegos` de `limites_finales.gpkg`). Por conjunto: union 163, vecino 2. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (1; 0 sin rotulo porque su nombre llega roto en el archivo de origen).
+**Resultado.** La disolucion de todos los radios que entraron: **164 radios, 115,606 personas, 5,012.3 km2** (capa `final` de `rio_gallegos/limite.gpkg` y capa `rio_gallegos` de `limites_finales.gpkg`). Por conjunto: union 163, vecino 1. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (1; 0 sin rotulo porque su nombre llega roto en el archivo de origen).
 
 ![Paso 9]({{ site.baseurl }}/assets/extension/metodo_limite/rio_gallegos/paso9_final.webp)
 
-**Nota sobre el area.** El final (10,867.9 km2) es mas grande que el buffer (321.0 km2): 10,547.0 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 0 vecinos de los anillos (violeta) suman solo 0 personas pero 0.0 km2: son radios rurales grandes.
+**Nota sobre el area.** El final (5,012.3 km2) es mas grande que el buffer (321.0 km2): 4,745.2 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 0 vecinos de los anillos (violeta) suman solo 0 personas pero 0.0 km2: son radios rurales grandes.
 

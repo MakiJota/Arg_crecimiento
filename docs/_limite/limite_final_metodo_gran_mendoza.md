@@ -6,12 +6,12 @@ permalink: /extension/limite_final_metodo_gran_mendoza/
 
 # Metodo del limite final, paso a paso: Gran Mendoza
 
-Corrida `limite_final_v17` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `gran_mendoza/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
+Corrida `limite_final_v18` (paso 35). Cada paso tiene su mapa, todos con la misma ventana; la linea negra gruesa es el limite que resulta de ese paso. Los numeros salen de los archivos de la corrida (`resumen.csv`, `gran_mendoza/limite.gpkg`) y del censo 2022 (radios de INDEC, paso 09); ninguno esta escrito a mano. Exploratorio: no son cifras del proyecto.
 
 Comando de la corrida:
 
 ```
-Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 5000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0 --salida limite_final_v17
+Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9 --buffer-perc 2000 --anillo 5000 --densidad 100 --corte-provincia --mas-cercano --secuencial --cobertura 0.9 --vecinos-anillo --rellenar-huecos --cerrar-huecos --sin-pixeles --union-entra --vecinos-buffer 0.05 --salida limite_final_v18
 ```
 
 ![Evolucion del limite]({{ site.baseurl }}/assets/extension/metodo_limite/gran_mendoza/evolucion.webp)
@@ -21,10 +21,10 @@ Rscript Rpipe/scripts/35_limite_final.R --buffer 5000 --capas --parte-buffer 0.9
 | 1 · perimetro EPH | - | 1,115,703 | 800.4 |
 | 4 · union | - | 1,295,749 | 1,340.2 |
 | 5 · buffer (poligono) | - | 1,385,412 | 2,634.9 |
-| 6 · radios >= 90% en el buffer | 1,595 | 1,391,681 | 6,054.1 |
-| 7a · + anillos urbanos | 1,663 | 1,467,243 | 6,216.4 |
-| 7b · + vecinos de los anillos | 1,693 | 1,495,614 | 7,001.3 |
-| 8 · + huecos = final | 1,695 | 1,497,185 | 7,012.0 |
+| 6 · radios >= 90% en el buffer | 1,592 | 1,389,690 | 4,865.2 |
+| 7a · + anillos urbanos | 1,660 | 1,465,252 | 5,027.5 |
+| 7b · + vecinos de los anillos | 1,691 | 1,495,018 | 5,827.8 |
+| 8 · + huecos = final | 1,693 | 1,496,589 | 5,838.5 |
 
 En los pasos 1, 4 y 5 el limite es un poligono y las personas son las de los radios cuyo punto interior cae adentro; desde el paso 6 el limite es la disolucion de radios censales completos.
 
@@ -58,9 +58,9 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 6 · Radios censales con al menos 90% en el buffer
 
-**Como.** Entran los radios 2022 con al menos **90% de su area** dentro del buffer (el area se mide en una grilla de 20 m). Los colores solo describen la relacion con la union: gris, radios en la union (al menos 10% de su area o algun pixel urbano adentro); azul, sus vecinos de primer grado; verde, el resto. Un vecino azul que no toca el buffer (ninguna parte adentro) no entra (contorno azul). **Resultado:** 1,595 radios, 1,391,681 personas, 6,054.1 km2: 1,539 grises, 27 azules y 5 verdes. Quedan afuera 6 vecinos (4,073 personas).
+**Como.** Entran los radios 2022 con al menos **90% de su area** dentro del buffer (el area se mide en una grilla de 20 m). Los colores solo describen la relacion con la union: gris, radios en la union (al menos 10% de su area o algun pixel urbano adentro); azul, sus vecinos de primer grado; verde, el resto. Un vecino azul que no tiene mas de 5% en el buffer no entra (contorno azul). **Resultado:** 1,592 radios, 1,389,690 personas, 4,865.2 km2: 1,539 grises, 27 azules y 5 verdes. Quedan afuera 9 vecinos (6,064 personas).
 
-**Azules que tocan el buffer (`--vecinos-buffer 0`).** Un vecino de primer grado de la union entra si tiene mas del 0% de su area en el buffer (linea roja punteada): 19 radios, 21,484 personas, 3,539.3 km2 ademas de los que ya estaban 90% adentro (azul fuerte).
+**Azules que tocan el buffer (`--vecinos-buffer 0.05`).** Un vecino de primer grado de la union entra si tiene mas del 5% de su area en el buffer (linea roja punteada): 16 radios, 19,493 personas, 2,350.4 km2 ademas de los que ya estaban 90% adentro (azul fuerte).
 
 **Grises fuera del buffer (`--union-entra`).** Todo radio de la union (gris) entra, aunque no este 90% en el buffer: 5 radios, 2,888 personas.
 
@@ -68,21 +68,21 @@ Esta corrida no usa la percolacion de pixeles de MapBiomas (`--sin-pixeles`): la
 
 ## 7 · Anillos urbanos iterativos y sus vecinos
 
-**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 5 km siguientes al buffer (union + 10 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 2 rondas, 68 radios urbanos (75,562 personas; por ronda: 1: 65; 2: 3) y 30 vecinos (28,371 personas). El limite pasa a 1,693 radios, 1,495,614 personas, 7,001.3 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
+**Como.** Lo que el buffer no alcanza pero sigue siendo ciudad. Ronda 1: en los 5 km siguientes al buffer (union + 10 km), entran los radios con al menos 10% de su area en esa zona y mas de **100 hab/km2**, y sus vecinos de primer grado tambien de mas de 100 hab/km2. Rondas siguientes: alrededor de cada radio urbano recien agregado se abre otro anillo de 5 km, con la misma regla, hasta que no aparece ninguno nuevo; siempre con los cortes del paso 4 (lineas naranjas punteadas: la zona de cada ronda). Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez (violeta). **Resultado:** 2 rondas, 68 radios urbanos (75,562 personas; por ronda: 1: 65; 2: 3) y 31 vecinos (29,766 personas). El limite pasa a 1,691 radios, 1,495,018 personas, 5,827.8 km2. En gris claro, los radios de mas de 100 hab/km2 de la ventana que no entran: estan fuera del alcance de los anillos o en otro aglomerado.
 
 ![Paso 7]({{ site.baseurl }}/assets/extension/metodo_limite/gran_mendoza/paso7_anillos.webp)
 
 ## 8 · Relleno de huecos
 
-**Como.** Puede quedar un radio rodeado por el resultado sin cumplir ninguna regla (un radio rural grande entre dos barrios, o uno que el 90% del buffer dejo afuera). Se cierran los pedazos 50 m (se agrandan y despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman solo los anillos exteriores (sin agujeros) y entran los radios con al menos 90% de su area en ese poligono lleno. Las islas (pedazos separados) quedan como estan. **Resultado:** 2 radios (1,571 personas) en 2 hueco(s).
+**Como.** Puede quedar un radio rodeado por el resultado sin cumplir ninguna regla (un radio rural grande entre dos barrios, o uno que el 90% del buffer dejo afuera). Se cierran los pedazos 50 m (se agrandan y despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman solo los anillos exteriores (sin agujeros) y entran los radios con al menos 90% de su area en ese poligono lleno. Las islas (pedazos separados) quedan como estan. **Bahias** (`--borde-comun 0.9`): un radio casi encerrado pero abierto al exterior por una franja tambien entra si al menos el 90% de su borde toca el resultado; se repite hasta que no entra ninguno. Se cuentan junto con los huecos. **Resultado:** 2 radios (1,571 personas) en 2 hueco(s).
 
 ![Paso 8]({{ site.baseurl }}/assets/extension/metodo_limite/gran_mendoza/paso8_huecos.webp)
 
 ## 9 · Limite final
 
-**Resultado.** La disolucion de todos los radios que entraron: **1,695 radios, 1,497,185 personas, 7,012.0 km2** (capa `final` de `gran_mendoza/limite.gpkg` y capa `gran_mendoza` de `limites_finales.gpkg`). Por conjunto: anillo 64, anillo_vecino 4, buffer 5, hueco 2, union 1,544, vecino 46, vecino_anillo 30. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (10; 4 sin rotulo porque su nombre llega roto en el archivo de origen).
+**Resultado.** La disolucion de todos los radios que entraron: **1,693 radios, 1,496,589 personas, 5,838.5 km2** (capa `final` de `gran_mendoza/limite.gpkg` y capa `gran_mendoza` de `limites_finales.gpkg`). Por conjunto: anillo 64, anillo_vecino 4, buffer 5, hueco 2, union 1,544, vecino 43, vecino_anillo 31. Los nombres son las sedes de gobierno local (BAHRA) que caen dentro (10; 4 sin rotulo porque su nombre llega roto en el archivo de origen).
 
 ![Paso 9]({{ site.baseurl }}/assets/extension/metodo_limite/gran_mendoza/paso9_final.webp)
 
-**Nota sobre el area.** El final (7,012.0 km2) es mas grande que el buffer (2,634.9 km2): 4,378.1 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 30 vecinos de los anillos (violeta) suman solo 28,371 personas pero 784.9 km2: son radios rurales grandes.
+**Nota sobre el area.** El final (5,838.5 km2) es mas grande que el buffer (2,634.9 km2): 3,223.6 km2 del final quedan fuera del buffer, porque los radios entran enteros y los de los anillos y sus vecinos estan, por definicion, mas alla. Los 31 vecinos de los anillos (violeta) suman solo 29,766 personas pero 800.3 km2: son radios rurales grandes.
 

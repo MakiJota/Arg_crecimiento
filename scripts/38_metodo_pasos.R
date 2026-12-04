@@ -78,6 +78,7 @@ va <- rad$vecino_anillo %in% TRUE
 # etiqueta conjunto no alcanza: 35 marca "hueco" solo si el radio no tenia otra (un vecino azul rellenado queda "vecino")
 VEC_U <- isTRUE(as.logical(f$vecinos_union))   # corrida con --vecinos-union: los azules entran en el paso 6
 UE <- isTRUE(as.logical(f$union_entra))   # corrida con --union-entra: todos los grises entran en el paso 6
+BORDE <- if (is.null(f$borde_comun)) NA else f$borde_comun   # corrida con --borde-comun: bahias
 AIT <- if (is.null(f$anillo_iter_m) || is.na(f$anillo_iter_m)) f$anillo_m else f$anillo_iter_m   # anillo de las rondas 2+
 gris_fuera <- UE & rad$en_union %in% TRUE & !en_buf
 VB <- if (is.null(f$vecinos_buffer)) NA else f$vecinos_buffer   # corrida con --vecinos-buffer: azules que tocan el buffer
@@ -481,8 +482,12 @@ md <- c(
                 "entre dos barrios, o uno que el 90%% del buffer dejo afuera). Se cierran los pedazos %g m (se agrandan y",
                 "despues se achican) para que el hueco entre dos pedazos que se tocan en una esquina tambien cuente, se toman",
                 "solo los anillos exteriores (sin agujeros) y entran los radios con al menos %g%% de su area en ese poligono",
-                "lleno. Las islas (pedazos separados) quedan como estan. **Resultado:** %s radios (%s personas) en %d hueco(s)."),
-          CERRAR, 100 * PARTE_BUFFER, nr(hu), np(hu), length(unique(grupos))), "",
+                "lleno. Las islas (pedazos separados) quedan como estan.%s **Resultado:** %s radios (%s personas) en %d hueco(s)."),
+          CERRAR, 100 * PARTE_BUFFER,
+          if (is.na(BORDE)) "" else sprintf(paste(" **Bahias** (`--borde-comun %g`): un radio casi encerrado pero abierto al exterior",
+                                                 "por una franja tambien entra si al menos el %g%% de su borde toca el resultado; se repite hasta",
+                                                 "que no entra ninguno. Se cuentan junto con los huecos."), BORDE, 100 * BORDE),
+          nr(hu), np(hu), length(unique(grupos))), "",
   if (length(paneles)) c("![Paso 8](metodo/paso8_huecos.png)", "") else NULL,
 
   "## 9 · Limite final",
@@ -572,7 +577,9 @@ if ("--sitio" %in% args) {
                   "aparecen nuevos. Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad,",
                   "una sola vez."), km(f$anillo_m), f$densidad_umbral, km(AIT)),
     sprintf(paste("8. **Relleno de huecos.** Los radios encerrados por el resultado entran (con un cierre de %g m, para que",
-                  "cuente el hueco entre dos pedazos que se tocan en una esquina). Las islas quedan como estan."), CERRAR),
+                  "cuente el hueco entre dos pedazos que se tocan en una esquina). Las islas quedan como estan.%s"), CERRAR,
+            if (is.na(BORDE)) "" else sprintf(paste(" Tambien entran las **bahias**: radios con al menos el %g%% de su borde contra",
+                                                   "el resultado, aunque una franja los abra al exterior."), 100 * BORDE)),
     "9. **Limite final.** La disolucion de todos los radios que entraron.", "",
     "## Parametros de la corrida", "",
     "| parametro | valor |", "|---|---:|",
@@ -585,7 +592,8 @@ if ("--sitio" %in% args) {
     sprintf("| primer anillo urbano, despues del buffer (linea naranja punteada) | %g km |", km(f$anillo_m)),
     sprintf("| anillo alrededor de cada radio agregado | %g km |", km(AIT)),
     sprintf("| densidad urbana | mas de %g hab/km2 |", f$densidad_umbral),
-    sprintf("| cierre antes de rellenar huecos | %g m |", CERRAR), "",
+    sprintf("| cierre antes de rellenar huecos | %g m |", CERRAR),
+    if (!is.na(BORDE)) sprintf("| bahias: parte del borde del radio que toca el resultado | al menos %g%% |", 100 * BORDE) else NULL, "",
     "## Aglomerados", "",
     sprintf(paste("Los %d aglomerados tienen su pagina paso a paso, en la seccion **Aglomerados** del menu. Totales:",
                   "%s radios, %s personas, %s km2."), nrow(rr), fmt(sum(rr$radios_final)), fmt(sum(rr$personas_final)),
