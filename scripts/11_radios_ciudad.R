@@ -23,7 +23,7 @@
 #           outputs/densidad/<slug>/radios_<anio>.csv     una fila por radio
 #           outputs/densidad/<slug>/ciudad.csv            km2 de la ciudad entera por anio
 #
-# Uso: Rscript Rpipe/scripts/11_radios_ciudad.R [--ciudades salta,jujuy] [--exacto]
+# Uso: Rscript Rpipe/scripts/11_radios_ciudad.R [--ciudades salta,jujuy] [--exacto] [--marco-caja]
 #        sin --ciudades: todas las de cajas.md con contorno y con salida de 04
 
 Sys.setenv(PROJ_LIB = system.file("proj", package = "terra"),
@@ -53,6 +53,9 @@ ANGEL <- file.path(RPIPE, "outputs", "angel")
 SAL <- file.path(RPIPE, "outputs", "densidad")
 EXACTO <- "--exacto" %in% args
 MARGEN <- 3000   # metros alrededor de la ciudad de 2020
+# --marco-caja: el marco es la caja entera de cajas.md y no la ciudad de 2020 + 3 km. Para los limites finales del
+# paso 35 registrados con 24 (<ciudad>_v18, caja = limite + 2 km): asi el marco cubre todo el limite.
+MARCO_CAJA <- "--marco-caja" %in% args
 
 cj_todas <- leer_cajas(RPIPE)
 CIUDADES <- if (is.na(match("--ciudades", args))) {
@@ -111,7 +114,7 @@ ciudad <- function(slug) {
   } else otros <- NULL
   ciu <- function(cls) la_ciudad(cls %in% c(1, 2, 4, 5), cont, otros, ajeno)
 
-  marco <- intersect(ext(trim(ifel(ciu(r0) == 1, 1, NA))) + MARGEN, ext(r0))
+  marco <- if (MARCO_CAJA) ext(r0) else intersect(ext(trim(ifel(ciu(r0) == 1, 1, NA))) + MARGEN, ext(r0))
   m <- as.vector(marco)
   marco_sf <- st_as_sfc(st_bbox(c(xmin = m[["xmin"]], ymin = m[["ymin"]], xmax = m[["xmax"]], ymax = m[["ymax"]]),
                                 crs = st_crs(crs(r0))))

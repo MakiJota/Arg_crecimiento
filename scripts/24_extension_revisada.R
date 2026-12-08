@@ -22,6 +22,7 @@
 # corridas sin --ciudades la dejan afuera (ver revisados() en lib/cajas.R).
 #
 # Uso: Rscript Rpipe/scripts/24_extension_revisada.R --aglomerados salta
+#      Rscript Rpipe/scripts/24_extension_revisada.R --aglomerados salta --entrada outputs/limite_final_v18/para_paso24.gpkg \n#        --sufijo v18 --margen 2000 --etiqueta "v18 boundary"   (la entrada la escribe 42 --paso24)
 
 Sys.setenv(PROJ_LIB = system.file("proj", package = "terra"),
            PROJ_DATA = system.file("proj", package = "terra"),
@@ -41,7 +42,10 @@ ENTRADA <- arg("--entrada", file.path(RPIPE, "raw", "adm", "new_agloms.gpkg"))
 AGLOS <- strsplit(arg("--aglomerados", "salta"), ",")[[1]]
 SAL <- do.call(file.path, c(list(RPIPE), as.list(REVISADOS)))
 CENSOS <- file.path(RPIPE, "outputs", "censos", "radios_censos.gpkg")
-MARGEN <- 10000   # metros alrededor del perimetro, como las cajas de 07
+MARGEN <- as.numeric(arg("--margen", "10000"))   # metros alrededor del perimetro, como las cajas de 07
+# --sufijo: el slug nuevo es <slug>_<sufijo> (rev por defecto; v18 para los limites finales del paso 35, ver paso 42)
+SUFIJO <- arg("--sufijo", "rev")
+ETIQUETA <- arg("--etiqueta", "revised extent")
 
 
 utm <- function(lon, lat) sprintf("EPSG:%d", (if (lat < 0) 32700 else 32600) + floor((lon + 180) / 6) + 1)
@@ -61,8 +65,8 @@ fila_cajas <- function(slug, contorno, caja, partes) {
   # escribe (o reescribe) la fila del slug en cajas.md
   f <- file.path(RPIPE, "cajas.md")
   l <- readLines(f, encoding = "UTF-8")
-  nueva <- sprintf("| %s | %s | %.4f | %.4f | %.4f | %.4f | perimetro revisado + 10 km | %d |",
-                   slug, contorno, caja[1], caja[2], caja[3], caja[4], partes)
+  nueva <- sprintf("| %s | %s | %.4f | %.4f | %.4f | %.4f | perimetro %s + %g km | %d |",
+                   slug, contorno, caja[1], caja[2], caja[3], caja[4], SUFIJO, MARGEN / 1000, partes)
   i <- which(startsWith(l, paste0("| ", slug, " |")))
   if (length(i)) l[i] <- nueva else {
     j <- max(which(startsWith(l, "| ")))
@@ -90,8 +94,8 @@ for (s in AGLOS) {
   g <- st_union(st_geometry(d))
   partes <- length(st_cast(g, "POLYGON"))
   base <- per_proy[per_proy$slug == cj$contorno, ]
-  slug_c <- paste0(cj$contorno, "_rev")
-  p <- st_sf(slug = slug_c, nombre = paste(base$nombre, "(revised extent)"), provincia = base$provincia,
+  slug_c <- paste0(cj$contorno, "_", SUFIJO)
+  p <- st_sf(slug = slug_c, nombre = paste0(base$nombre, " (", ETIQUETA, ")"), provincia = base$provincia,
              n_partes = partes, km2 = round(as.numeric(st_area(g)) / 1e6, 1), reemplaza = cj$contorno,
              radios = nrow(rad), censo_radios = NA_character_, fuente = paste0(basename(ENTRADA), ":", s, "_dissolve"), geometry = g)
 
@@ -112,10 +116,11 @@ for (s in AGLOS) {
               p$km2, partes, base$km2, round(ov, 1)))
 
   caja <- caja_mas(p, MARGEN)
-  fila_cajas(paste0(s, "_rev"), slug_c, caja, partes)
-  cat(sprintf("  cajas.md: %s_rev  %s\n", s, paste(caja, collapse = ",")))
+  fila_cajas(paste0(s, "_", SUFIJO), slug_c, caja, partes)
+  cat(sprintf("  cajas.md: %s_%s  %s\n", s, SUFIJO, paste(caja, collapse = ",")))
   if (!is.null(prev)) {
     prev <- prev[prev$slug != slug_c, ]
+    st_geometry(p) <- attr(prev, "sf_column")   # la capa guardada llama geom a la geometria
     for (k in setdiff(names(p), names(prev))) prev[[k]] <- rep(NA, nrow(prev))   # filas de una version anterior
   }
   prev <- if (is.null(prev) || !nrow(prev)) p else rbind(prev[, names(p)], p)

@@ -1,0 +1,243 @@
+# Paso 45: seccion del sitio (repo Arg_crecimiento, docs/) con el GISD30 corregido por las reglas y la tipologia de Angel.
+#   docs/_reglas/metodo.md           el proceso paso a paso, las reglas con los valores usados y el cuadro de los aglomerados
+#   docs/_reglas/aglomerados.md      la tabla de aglomerados, con enlace a cada pagina
+#   docs/_reglas/reglas_<slug>.md    por aglomerado: mapa (GISD30 original contra corregido por anio, y tipologia por
+#                                    periodo, sobre imagen satelital, con transparencia), lo que hace cada regla y la tipologia
+#   docs/assets/reglas/<slug>/       las capas del mapa (PNG con paleta y fondo transparente) y el limite (GeoJSON)
+# Todas las cifras salen de los archivos de los pasos 43 y 44 (meta.json, resumen.csv) y de la configuracion de reglas;
+# los textos de cada parametro salen de la ayuda (?) de docs/visor/final_rules_cut.html. Ninguna cifra se escribe a mano.
+#
+# Uso: Rscript scripts/45_sitio_reglas.R --entrada outputs/gisd30_reglas/<config>
+Sys.setenv(PROJ_LIB = system.file("proj", package = "terra"), PROJ_DATA = system.file("proj", package = "terra"),
+           GDAL_DATA = system.file("gdal", package = "terra"))
+suppressPackageStartupMessages({ library(terra); library(sf); library(jsonlite) })
+args <- commandArgs(trailingOnly = TRUE)
+arg <- function(k, d = NULL) { i <- match(k, args); if (is.na(i)) d else args[i + 1] }
+RPIPE <- normalizePath(file.path(dirname(sub("--file=", "", grep("--file=", commandArgs(FALSE), value = TRUE))), ".."))
+ENT <- arg("--entrada"); if (is.null(ENT)) stop("--entrada outputs/gisd30_reglas/<config>")
+if (!dir.exists(ENT)) ENT <- file.path(RPIPE, ENT)
+DOCS <- file.path(RPIPE, "docs"); COL <- file.path(DOCS, "_reglas"); ASS <- file.path(DOCS, "assets", "reglas")
+dir.create(COL, showWarnings = FALSE, recursive = TRUE); dir.create(ASS, showWarnings = FALSE, recursive = TRUE)
+ANIOS <- c(1990, 2000, 2010, 2020)
+PERIODOS <- c("1990_2000", "2000_2010", "2010_2020", "1990_2020")
+`%s%` <- function(a, b) paste0(a, b)
+f1 <- function(x) formatC(x, format = "f", digits = 1, big.mark = ",")
+pc <- function(x, t) ifelse(t > 0, paste0(formatC(100 * x / t, format = "f", digits = 0), " %"), "-")
+
+# ---------- configuracion y textos de ayuda del visor ----------
+cfgf <- list.files(ENT, pattern = "[.]json$", full.names = TRUE)[1]
+cfg <- fromJSON(cfgf); S <- cfg$settings
+html <- readLines(file.path(DOCS, "visor", "final_rules_cut.html"), encoding = "UTF-8", warn = FALSE)
+i0 <- grep("^const AYUDA_R = \\{", html); i1 <- i0 + which(html[(i0 + 1):length(html)] == "};")[1]
+ay <- regmatches(html[i0:i1], regexec('^  ([A-Za-z0-9]+): "(.*)",$', html[i0:i1]))
+AYUDA <- setNames(vapply(ay[lengths(ay) == 3], `[`, "", 3), vapply(ay[lengths(ay) == 3], `[`, "", 2))
+AYUDA <- gsub('\\\\"', '"', AYUDA)
+rl <- grep("^const RL = \\{", html); rl <- paste(html[rl:(rl + 12)], collapse = " ")
+m <- regmatches(rl, gregexpr('([A-Za-z0-9]+): "([^"]*)"', rl))[[1]]
+RL <- setNames(sub('^[A-Za-z0-9]+: "(.*)"$', "\\1", m), sub(":.*", "", m))
+etq <- function(k) {   # rotulo de la casilla o del deslizador en el visor
+  if (!is.na(RL[k])) return(RL[[k]])
+  l <- grep(sprintf('id="r-%s"', k), html, value = TRUE, fixed = FALSE)
+  if (length(l)) { t <- sub('.*id="r-[A-Za-z0-9]+">\\s*([^<]*)<.*', "\\1", l[1]); if (nzchar(trimws(t))) return(trimws(t)) }
+  k
+}
+REGLA <- list(
+  "General" = c("rc", "pref"),
+  "Rule 0 · Overture (today's buildings, roads, water, land use, airports)" = c("on0", "oa", "op", "oc", "os", "oct", "oq", "ofa", "otc", "oab", "ofp", "ofe", "ofq", "ofh"),
+  "Rule 1 · Edge ring" = c("on1", "r1m", "D", "E"),
+  "Rule 2 · Fill open land inside the city" = c("on2", "p2", "tam", "gap", "p2b", "tamb", "p2t"),
+  "Rule 3 · Trim built-up a tract cannot hold" = c("on3", "modo", "p3t", "p3", "k", "pf", "sx", "S", "fuera", "r3ed"))
+valor <- function(v) if (is.logical(v)) (if (v) "on" else "off") else as.character(v)
+
+# ---------- datos de los aglomerados ----------
+indice <- fromJSON(file.path(DOCS, "visor", "datos_v18", "indice.json"), simplifyVector = FALSE)
+nombre <- function(s) { x <- Filter(function(c) c$slug == s, indice$ciudades); if (length(x)) sub(" *\\(v18[^)]*\\)", "", x[[1]]$nombre) else s }
+listos <- sub("[.]gpkg$", "", list.files(ENT, pattern = "_v18[.]gpkg$"))
+listos <- listos[file.exists(file.path(ENT, listos, "resumen.csv")) & file.exists(file.path(ENT, listos, "meta.json"))]
+R <- do.call(rbind, lapply(file.path(ENT, listos, "resumen.csv"), read.csv))
+km <- function(s, capa, cod) { x <- R$km2[R$aglomerado == s & R$capa == capa & R$codigo == cod]; if (length(x)) x else NA }
+nombres <- setNames(vapply(listos, nombre, ""), listos); listos <- listos[order(nombres[listos])]
+pagina <- function(s) sub("_v18$", "", s)
+COLC <- data.frame(value = 0:3, red = c(0, 31, 227, 26), green = c(0, 78, 26, 152), blue = c(0, 121, 28, 80), alpha = c(0, 210, 235, 235))
+COLT <- data.frame(value = 0:5, red = c(0, 27, 217, 117, 150, 0), green = c(0, 158, 95, 112, 150, 0), blue = c(0, 119, 2, 179, 150, 0),
+                   alpha = c(0, 235, 235, 235, 140, 200))
+hex <- function(T, v) { r <- T[T$value == v, ]; sprintf("#%02x%02x%02x", r$red, r$green, r$blue) }
+# relleno verde azulado, extension naranja, salto violeta (Dark2); construido en los dos, gris; sacado por una regla, negro
+
+# ---------- capas del mapa por aglomerado ----------
+png8 <- function(v, w, h, tab, f) {
+  r <- rast(nrows = h, ncols = w, vals = v); coltab(r) <- tab
+  writeRaster(r, f, datatype = "INT1U", overwrite = TRUE, gdal = "WORLDFILE=NO")
+  ax <- paste0(f, ".aux.xml"); if (file.exists(ax)) file.remove(ax)
+}
+for (s in listos) {
+  d <- file.path(ASS, pagina(s)); dir.create(d, showWarnings = FALSE)
+  meta <- fromJSON(file.path(ENT, s, "meta.json"), simplifyVector = FALSE); w <- meta$w; h <- meta$h
+  raw <- function(n) readBin(file.path(ENT, s, "raw", n), "integer", n = w * h, size = 1, signed = FALSE)
+  PM <- raw("0_PM.u8") == 1
+  for (y in ANIOS) {
+    f <- file.path(d, sprintf("cmp_%d.png", y)); if (file.exists(f) && file.mtime(f) > file.mtime(file.path(ENT, s, "meta.json"))) next
+    g <- raw(sprintf("%d_E0.u8", y)) %% 2; p <- raw(sprintf("%d_E4.u8", y)) %% 2
+    v <- ifelse(!PM, 0L, ifelse(g == 1 & p == 1, 1L, ifelse(g == 1, 2L, ifelse(p == 1, 3L, 0L))))   # 1 los dos, 2 solo original, 3 solo corregido
+    png8(v, w, h, COLC, f)
+  }
+  gp <- file.path(ENT, paste0(s, ".gpkg"))
+  for (pp in PERIODOS) {
+    f <- file.path(d, sprintf("tip_%s.png", pp)); if (file.exists(f) && file.mtime(f) > file.mtime(gp)) next
+    t <- values(rast(gp, subds = paste0("tipologia_", pp)), mat = FALSE); t[is.na(t)] <- 0
+    png8(as.integer(t), w, h, COLT, f)
+  }
+  fl <- file.path(d, "limite.geojson")
+  if (!file.exists(fl) || file.mtime(fl) < file.mtime(gp)) {
+    l <- st_transform(st_read(gp, "limite", quiet = TRUE), 4326)
+    l <- st_simplify(st_transform(l, 3857), dTolerance = 30) |> st_transform(4326)
+    if (file.exists(fl)) file.remove(fl); st_write(l, fl, quiet = TRUE)
+  }
+  cat(s, "capas listas\n")
+}
+
+# ---------- paginas ----------
+fm <- function(title, parent = NULL, nav = NULL, permalink, children = FALSE) paste0("---\n", sprintf('title: "%s"\n', title),
+  if (!is.null(parent)) sprintf('parent: "%s"\n', parent) else "", if (!is.null(nav)) sprintf("nav_order: %d\n", nav) else "",
+  if (children) "has_children: true\n" else "", sprintf("permalink: %s\n", permalink), "---\n\n")
+BASE <- "{{ site.baseurl }}"
+enl <- function(s) sprintf("[%s](%s/reglas/%s/)", nombres[[s]], BASE, pagina(s))
+
+# cuadro general: original contra corregido, y tipologia 1990-2020
+fila <- function(s) {
+  g90 <- km(s, "gisd30_1990", 1); c90 <- km(s, "construido_1990", 1); g20 <- km(s, "gisd30_2020", 1); c20 <- km(s, "construido_2020", 1)
+  inf <- km(s, "tipologia_1990_2020", 1); ext <- km(s, "tipologia_1990_2020", 2); sal <- km(s, "tipologia_1990_2020", 3); nt <- inf + ext + sal
+  sprintf("| %s | %s | %s | %s | %s | %s (%s) | %s (%s) | %s (%s) |", enl(s), f1(g90), f1(c90), f1(g20), f1(c20),
+          f1(inf), pc(inf, nt), f1(ext), pc(ext, nt), f1(sal), pc(sal, nt))
+}
+cab <- c("| agglomeration | GISD30 1990 | corrected 1990 | GISD30 2020 | corrected 2020 | infill 1990–2020 | extension | leapfrog |",
+         "|---|---:|---:|---:|---:|---:|---:|---:|")
+cuadro <- c(cab, vapply(listos, fila, ""))
+faltan <- setdiff(vapply(indice$ciudades, `[[`, "", "slug"), listos)
+
+# metodo
+reglas_md <- unlist(lapply(names(REGLA), function(g) {
+  ks <- REGLA[[g]]; ks <- ks[ks %in% names(S)]
+  c(sprintf("### %s", g), "", "| parameter | value | what it does |", "|---|---|---|",
+    vapply(ks, function(k) sprintf("| %s (`%s`) | **%s** | %s |", etq(k), k, valor(S[[k]]), if (is.na(AYUDA[k])) "" else AYUDA[[k]]), ""), "")
+}))
+metodo <- c(fm("Method", parent = NULL, nav = 1, permalink = "/reglas/metodo/"),
+  "# GISD30 corrected by rules, and the typology of new built-up",
+  "",
+  "GISD30 (Zhang et al. 2022) marks every 30 m pixel that is built-up and the year it first was. Read as a city it has two kinds of error: it sees as built what is not (bare soil, quarries, dry riverbeds, greenhouses, roads in open country, water) and it misses built-up that is there (low-rise fabric under trees, parks and squares, airports). The rules below correct both, year by year, inside the final boundary of each agglomeration (v18), and the corrected layer is then used to measure how each agglomeration grew: what is new in each decade, and whether it filled the city, extended it or jumped away from it (Angel et al., *Atlas of Urban Expansion*).",
+  "",
+  sprintf("Rules saved from the viewer on %s, tuned on %s %s. Everything on these pages is generated by `scripts/45_sitio_reglas.R` from the files of steps 43 and 44; no number is typed by hand. Exploratory results.",
+          substr(cfg$saved, 1, 10), nombre(cfg$tested_on$agglomeration), cfg$tested_on$year),
+  "",
+  "## Step by step",
+  "",
+  "| step | what | script |",
+  "|---|---|---|",
+  "| 1 | The final boundary of the agglomeration (v18, census tracts) plus 2 km, as the frame. | `24_extension_revisada.R` |",
+  "| 2 | GISD30 by decade in the frame, on a 30 m grid; Angel's urban extent (built-up with at least 25 % built in the 1 km² around it, its 100 m fringe and the open patches it encloses). | `04b_angel_sin_landsat.R`, `11_radios_ciudad.R` |",
+  "| 3 | Census tracts with their population and density in each year; measures the rules use. | `11_radios_ciudad.R`, `16_reglas.R` |",
+  "| 4 | Overture Maps today: buildings, roads, water, land use, airports, on the same grid. | `20_overture_edificios.py`, `21_etiquetas.R` |",
+  "| 5 | **Clip:** everything outside the final boundary is discarded before any rule runs; no rule sees it and nothing outside counts. | `43_reglas_exportar.js` |",
+  "| 6 | **Rules 0 → 3**, each one on the layer the previous one hands on; after every rule the urban extent is recomputed from the corrected built-up. | `final_rules_cut.html` (the engine), run by `43_reglas_exportar.py` |",
+  "| 7 | Corrected built-up and urban extent per year, and the typology of what is new per period, into one GeoPackage per agglomeration. | `44_expansion_angel.R` |",
+  "",
+  "The rules run in the same code as the viewer where they were tuned ([`docs/visor/final_rules_cut.html`](https://github.com/MakiJota/Arg_crecimiento/blob/main/docs/visor/final_rules_cut.html)), so the result is exactly what was seen there.",
+  "",
+  "## The rules, with the values used",
+  "",
+  reglas_md,
+  "## Typology of new built-up",
+  "",
+  "For each period (1990–2000, 2000–2010, 2010–2020 and 1990–2020) a pixel is **new** if it is built-up in the corrected layer of the second year and not in the first. Following the *Atlas of Urban Expansion*:",
+  "",
+  sprintf("- <span style=\"color:%s\">■</span> **Infill**: new built-up inside the urban extent of the first year (its urbanized open space: fringe and captured open land).", hex(COLT, 1)),
+  sprintf("- <span style=\"color:%s\">■</span> **Extension**: new built-up outside that urban extent, in a patch of new pixels (8 neighbours) that touches it.", hex(COLT, 2)),
+  sprintf("- <span style=\"color:%s\">■</span> **Leapfrog**: new built-up outside that urban extent, in a patch that does not touch it.", hex(COLT, 3)),
+  "",
+  "The GeoPackage also keeps built-up in both years and built-up of the first year that a rule removed in the second (rules can remove built-up, GISD30 alone cannot).",
+  "",
+  "## Results",
+  "",
+  sprintf("Built-up in km² inside the final boundary, GISD30 as it comes and corrected by the rules, and the new built-up of 1990–2020 by type (%% of the new). %d of 31 agglomerations so far%s.",
+          length(listos), if (length(faltan)) paste0("; still running: ", paste(vapply(faltan, nombre, ""), collapse = ", ")) else ""),
+  "",
+  cuadro,
+  "",
+  "## What to keep in mind",
+  "",
+  "- Overture shows today. Its buildings, roads and land use are used to correct every year; with the 'before 2020' option on, before 2020 only removals and airports are applied (dated by the airport tests), never fills by today's buildings or public space.",
+  "- The rules were tuned by eye on one agglomeration and year and applied to all; they may change after validation.",
+  "- Grid: EPSG:3857 at about 30 m (the grid of step 11, reprojected to the nearest pixel). Areas are the real ground area of each cell.",
+  "- Output per agglomeration: `outputs/gisd30_reglas/<config>/<agglomeration>_v18.gpkg` (layers `construido_<year>`, `mancha_<year>`, `tipologia_<a>_<b>`, `limite`) and `resumen_tipologia.csv` with every number.")
+writeLines(metodo, file.path(COL, "metodo.md"), useBytes = TRUE)
+
+writeLines(c(fm("Agglomerations", nav = 2, permalink = "/reglas/aglomerados/", children = TRUE),
+  "# Agglomerations", "", "Each page has the map (GISD30 against the corrected layer, and the typology of new built-up) and the numbers. Method: [Method](" %s% BASE %s% "/reglas/metodo/).", "",
+  cuadro), file.path(COL, "aglomerados.md"), useBytes = TRUE)
+
+# una pagina por aglomerado
+for (s in listos) {
+  meta <- fromJSON(file.path(ENT, s, "meta.json"), simplifyVector = TRUE); L <- meta$limites
+  url <- paste0(BASE, "/assets/reglas/", pagina(s), "/")
+  et <- c("start (GISD30)", "after rule 0", "after rule 1", "after rule 2", "after rule 3")
+  pasos <- c("| layer | " %s% paste(ANIOS, collapse = " | ") %s% " |", "|---|" %s% paste(rep("---:", 4), collapse = "|") %s% "|")
+  for (j in 1:5) pasos <- c(pasos, sprintf("| %s | %s |", et[j], paste(vapply(ANIOS, function(y) { T <- meta$anios[[as.character(y)]]$T
+    tx <- f1(T$cb[j] + T$ob[j]); if (j > 1) tx <- sprintf("%s <small>(+%s / −%s)</small>", tx, f1(T$add[j]), f1(T$rem[j])); tx }, ""), collapse = " | ")))
+  cmp <- c("| | " %s% paste(ANIOS, collapse = " | ") %s% " |", "|---|" %s% paste(rep("---:", 4), collapse = "|") %s% "|",
+    sprintf("| GISD30 | %s |", paste(f1(vapply(ANIOS, function(y) km(s, paste0("gisd30_", y), 1), 0)), collapse = " | ")),
+    sprintf("| corrected | %s |", paste(f1(vapply(ANIOS, function(y) km(s, paste0("construido_", y), 1), 0)), collapse = " | ")),
+    sprintf("| urban extent (corrected) | %s |", paste(f1(vapply(ANIOS, function(y) km(s, paste0("mancha_", y), 1) + km(s, paste0("mancha_", y), 2), 0)), collapse = " | ")))
+  tip <- c("| period | infill | extension | leapfrog | new, total | removed by a rule |", "|---|---:|---:|---:|---:|---:|")
+  for (pp in PERIODOS) { cp <- paste0("tipologia_", pp); a <- km(s, cp, 1); b <- km(s, cp, 2); c <- km(s, cp, 3); n <- a + b + c
+    tip <- c(tip, sprintf("| %s | %s (%s) | %s (%s) | %s (%s) | %s | %s |", sub("_", "–", pp), f1(a), pc(a, n), f1(b), pc(b, n), f1(c), pc(c, n), f1(n), f1(km(s, cp, 5)))) }
+  mapa <- sprintf('
+<div id="mapa" style="height:620px;border:1px solid #ddd;border-radius:6px"></div>
+<div style="margin:8px 0 4px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px">
+  <span><b>Show</b> <select id="capa">%s%s</select></span>
+  <span><b>Transparency</b> <input type="range" id="opac" min="0" max="100" value="20" style="vertical-align:middle"></span>
+  <span id="ley"></span>
+</div>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  const U = "%s", B = [[%s, %s], [%s, %s]];
+  const LEY = {
+    cmp: [["%s", "built in both"], ["%s", "only in GISD30: removed by the rules"], ["%s", "only corrected: added by the rules"]],
+    tip: [["%s", "infill"], ["%s", "extension"], ["%s", "leapfrog"], ["%s", "built in both years"], ["%s", "removed by a rule"]] };
+  const map = L.map("mapa", { preferCanvas: true });
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19, attribution: "Imagery: Esri, Maxar, Earthstar Geographics" }).addTo(map);
+  map.fitBounds(B);
+  let capa = null;
+  const ver = () => {
+    const v = document.getElementById("capa").value, op = 1 - document.getElementById("opac").value / 100;
+    if (capa) map.removeLayer(capa);
+    capa = L.imageOverlay(U + v + ".png", B, { opacity: op, className: "pix" }).addTo(map);
+    const k = v.startsWith("cmp") ? "cmp" : "tip";
+    document.getElementById("ley").innerHTML = LEY[k].map(([c, t]) => `<span style="white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:${c};border-radius:2px;vertical-align:-1px;margin-right:4px"></i>${t}</span>`).join(" &nbsp; ");
+  };
+  document.getElementById("capa").onchange = ver;
+  document.getElementById("opac").oninput = () => { if (capa) capa.setOpacity(1 - document.getElementById("opac").value / 100); };
+  fetch(U + "limite.geojson").then(r => r.json()).then(g => { const l = L.geoJSON(g, { style: { color: "#fff", weight: 2, dashArray: "6 5", fill: false } }).addTo(map); map.fitBounds(l.getBounds()); });
+  ver();
+})();
+</script>
+<style>.pix { image-rendering: pixelated; }</style>
+',
+    paste(sprintf('<option value="cmp_%d"%s>GISD30 vs corrected, %d</option>', ANIOS, ifelse(ANIOS == 2020, " selected", ""), ANIOS), collapse = ""),
+    paste(sprintf('<option value="tip_%s">New built-up %s: typology</option>', PERIODOS, sub("_", "–", PERIODOS)), collapse = ""),
+    url, L[1, 1], L[1, 2], L[2, 1], L[2, 2],   # limites: [[sur, oeste], [norte, este]]
+    hex(COLC, 1), hex(COLC, 2), hex(COLC, 3), hex(COLT, 1), hex(COLT, 2), hex(COLT, 3), hex(COLT, 4), hex(COLT, 5))
+  writeLines(c(fm(nombres[[s]], parent = "Agglomerations", permalink = sprintf("/reglas/%s/", pagina(s))),
+    sprintf("# %s", nombres[[s]]), "",
+    sprintf("GISD30 against the layer corrected by the rules, and the typology of new built-up, inside the final boundary (white dashed line). Method and rule values: [Method](%s/reglas/metodo/).", BASE), "",
+    mapa, "",
+    "## GISD30 and the corrected layer", "", "Built-up in km² inside the final boundary.", "", cmp, "",
+    "## What each rule did", "",
+    "Built-up in km² inside the final boundary after each rule, with what that rule added and removed (from the rules engine, with its own km² per pixel; the table above uses the real area of each cell, so they can differ in the last decimal).", "",
+    pasos, "",
+    "## New built-up by type", "", "km² and share of the new built-up of the period.", "", tip, ""),
+    file.path(COL, sprintf("reglas_%s.md", pagina(s))), useBytes = TRUE)
+}
+cat(sprintf("sitio: %d aglomerados en docs/_reglas/\n", length(listos)))

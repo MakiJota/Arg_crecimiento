@@ -52,3 +52,34 @@ Tandil no es un aglomerado EPH: no tiene contorno ni radios en el proyecto.
 | ushuaia | ushuaia__rio_grande | -54.9409 | -68.5534 | -53.6286 | -67.4932 | perimetro + 10 km | 3 |
 | viedma | viedma__carmen_de_patagones | -40.9386 | -63.1547 | -40.6795 | -62.8298 | perimetro + 10 km | 2 |
 | salta_rev | salta_rev | -25.6316 | -65.9069 | -24.3346 | -64.6664 | perimetro revisado + 10 km | 2 |
+| salta_v18 | salta_v18 | -25.2760 | -65.7721 | -24.5116 | -65.0072 | perimetro v18 + 2 km | 1 |
+| rosario_v18 | gran_rosario_v18 | -33.3181 | -61.1268 | -32.4177 | -60.4528 | perimetro v18 + 2 km | 1 |
+| neuquen_v18 | neuquen__plottier_v18 | -40.3395 | -69.4392 | -38.3378 | -67.3340 | perimetro v18 + 2 km | 1 |
+| cordoba_v18 | gran_cordoba_v18 | -32.0221 | -64.8003 | -30.7490 | -63.7770 | perimetro v18 + 2 km | 1 |
+| tucuman_v18 | gran_tucuman__tafi_viejo_v18 | -27.3929 | -65.8011 | -26.4936 | -64.7914 | perimetro v18 + 2 km | 1 |
+| santa_rosa_v18 | santa_rosa__toay_v18 | -36.8267 | -64.5323 | -36.3786 | -64.0299 | perimetro v18 + 2 km | 1 |
+| corrientes_v18 | corrientes_v18 | -27.6972 | -58.9053 | -27.3437 | -58.5318 | perimetro v18 + 2 km | 1 |
+| concordia_v18 | concordia_v18 | -31.5795 | -58.2331 | -31.1505 | -57.9161 | perimetro v18 + 2 km | 2 |
+| viedma_v18 | viedma__carmen_de_patagones_v18 | -41.0707 | -63.3628 | -40.5782 | -62.7685 | perimetro v18 + 2 km | 1 |
+| posadas_v18 | posadas_v18 | -27.7562 | -56.0802 | -27.2670 | -55.5065 | perimetro v18 + 2 km | 1 |
+| la_plata_v18 | gran_la_plata_v18 | -35.3116 | -58.2459 | -34.7601 | -57.5754 | perimetro v18 + 2 km | 1 |
+| resistencia_v18 | gran_resistencia_v18 | -27.8500 | -59.2530 | -27.0365 | -58.8146 | perimetro v18 + 2 km | 1 |
+| catamarca_v18 | gran_catamarca_v18 | -28.7255 | -66.0885 | -28.0608 | -65.5244 | perimetro v18 + 2 km | 1 |
+| san_luis_v18 | san_luis__el_chorrillo_v18 | -33.5816 | -66.6620 | -33.0247 | -65.9383 | perimetro v18 + 2 km | 1 |
+| comodoro_rivadavia_v18 | comodoro_rivadavia__rada_tilly_v18 | -46.0224 | -68.0413 | -45.4246 | -67.2196 | perimetro v18 + 2 km | 1 |
+| rio_cuarto_v18 | rio_cuarto_v18 | -33.4174 | -64.6514 | -32.7854 | -63.9755 | perimetro v18 + 2 km | 1 |
+| san_nicolas_v18 | san_nicolas__villa_constitucion_v18 | -33.7052 | -60.5448 | -33.1203 | -59.7814 | perimetro v18 + 2 km | 1 |
+| parana_v18 | gran_parana_v18 | -31.9550 | -60.7080 | -31.2755 | -60.0327 | perimetro v18 + 2 km | 25 |
+| bahia_blanca_v18 | bahia_blanca__cerri_v18 | -38.9522 | -62.6401 | -38.3389 | -61.7863 | perimetro v18 + 2 km | 1 |
+| santiago_del_estero_v18 | santiago_del_estero__la_banda_v18 | -28.2170 | -64.6536 | -27.4862 | -63.9542 | perimetro v18 + 2 km | 1 |
+| jujuy_v18 | jujuy__palpala_v18 | -24.5049 | -65.7813 | -23.8942 | -64.9209 | perimetro v18 + 2 km | 1 |
+| formosa_v18 | formosa_v18 | -26.3973 | -58.6649 | -25.7340 | -57.8160 | perimetro v18 + 2 km | 1 |
+| mar_del_plata_v18 | mar_del_plata__batan_v18 | -38.3364 | -58.0755 | -37.4755 | -57.1650 | perimetro v18 + 2 km | 1 |
+| santa_fe_v18 | gran_santa_fe_v18 | -32.1121 | -61.2793 | -31.1262 | -60.2687 | perimetro v18 + 2 km | 3 |
+| rio_gallegos_v18 | rio_gallegos_v18 | -52.4151 | -70.0065 | -51.5639 | -68.3207 | perimetro v18 + 2 km | 1 |
+| mendoza_v18 | gran_mendoza_v18 | -33.3323 | -69.3660 | -32.2427 | -68.2618 | perimetro v18 + 2 km | 1 |
+| rawson_v18 | rawson__trelew_v18 | -43.8277 | -66.1269 | -42.7993 | -64.2801 | perimetro v18 + 2 km | 1 |
+| ushuaia_v18 | ushuaia__rio_grande_v18 | -54.9126 | -68.6536 | -53.4416 | -66.8815 | perimetro v18 + 2 km | 16 |
+| san_juan_v18 | gran_san_juan_v18 | -32.1540 | -69.2743 | -30.5543 | -68.1680 | perimetro v18 + 2 km | 1 |
+| buenos_aires_v18 | gran_buenos_aires_v18 | -35.2340 | -59.3878 | -33.8757 | -57.9847 | perimetro v18 + 2 km | 33 |
+| la_rioja_v18 | la_rioja_v18 | -30.5546 | -67.2519 | -28.7053 | -65.9109 | perimetro v18 + 2 km | 1 |

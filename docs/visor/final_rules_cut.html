@@ -27,7 +27,7 @@ nav button { background: none; border: 0; color: #c9d4e2; font: inherit; font-si
 nav button:hover { color: #fff; }
 nav button.on { color: #fff; border-bottom-color: #8db3dd; }
 
-main { display: grid; grid-template-columns: 320px 1fr 430px; min-height: 0; position: relative; }
+main { display: grid; grid-template-columns: 320px 1fr 540px; min-height: 0; position: relative; }
 aside { background: var(--panel); overflow-y: auto; padding: 16px; border-color: var(--line); border-style: solid; border-width: 0; }
 #izq { border-right-width: 1px; }
 #der { border-left-width: 1px; }
@@ -121,6 +121,19 @@ footer { font-size: 11.5px; color: var(--ink3); padding: 6px 16px; border-top: 1
 .flota-ley .leyenda { margin: 0; }
 .flota-ley .leyenda li { margin: 3px 0; }
 .flota-ley.min .leyenda { display: none; }
+.leyenda .kmv { margin-left: auto; padding-left: 8px; white-space: nowrap; text-align: right; color: var(--ink); font-weight: 600; }
+.leyenda .kmv small { display: block; font-weight: 400; color: var(--ink3); font-size: 10.5px; line-height: 1.1; }
+.flota-graf { position: absolute; right: 10px; bottom: 34px; z-index: 1000; width: 410px; max-height: calc(100% - 200px); overflow-y: auto;
+  background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.18); padding: 8px 12px 8px; }
+.flota-graf.min #graf-cambio { display: none; }
+body:not(.modo-reglas) .flota-graf, body.sin-graf .flota-graf { display: none; }
+body:not(.modo-reglas) .solo-reglas-f { display: none; }
+body.sin-der main { grid-template-columns: 320px 1fr 0; }
+body.sin-der #der { display: none; }
+.flota-graf table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 4px; }
+.flota-graf td { padding: 1px 3px; } .flota-graf td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.flota-graf td i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+.flota-graf .ayuda { margin: 4px 0; }
 .regla h4 label { display: flex; align-items: center; gap: 0; cursor: pointer; margin: 0; font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--head); font-weight: 650; }
 .regla h4 input { margin: 0 8px 0 0; accent-color: var(--accent); }
 .regla.off > :not(h4) { opacity: .35; pointer-events: none; }
@@ -130,6 +143,10 @@ body.modo-reglas .solo-tests { display: none; }
 .regla h4 { margin: 0 0 6px; font-size: 13px; color: var(--head); }
 .regla h4 b { display: inline-block; background: var(--accent); color: #fff; border-radius: 4px; padding: 0 5px; margin-right: 6px; font-size: 11.5px; }
 .desliz { margin: 6px 0 10px; }
+.q { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-left: 5px; padding: 0; border: 1px solid #b9b6ad; border-radius: 50%; background: #fff; color: var(--ink2); font: 600 10.5px/1 system-ui, sans-serif; cursor: pointer; vertical-align: 1px; }
+.q:hover, .q.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.qh { display: none; font-size: 12px; line-height: 1.45; color: var(--ink2); background: #f6f4ee; border-left: 3px solid var(--accent); padding: 6px 8px; margin: 4px 0 6px; border-radius: 0 4px 4px 0; }
+.qh.on { display: block; }
 .desliz.apagado { opacity: .4; pointer-events: none; }
 .desliz .arriba { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--ink2); margin-bottom: 2px; }
 .desliz .arriba b { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -150,7 +167,7 @@ body.modo-reglas .solo-tests { display: none; }
 </head>
 <body>
 <header>
-  <h1>Final rules · built / not built<small>Each rule takes a built / not built layer and hands on another; the city, its edge and the tract densities are recomputed from built-up between rules · white dashed line: revised perimeter · orange: the project's analysis perimeter</small></h1>
+  <h1>Final rules · built / not built<small>Each rule takes a built / not built layer and hands on another; the city, its edge and the tract densities are recomputed from built-up between rules · white dashed line: final boundary (v18)</small></h1>
   <nav>
     <button data-vista="mapa" class="on">Map</button>
     <button data-vista="reglas">Rules</button>
@@ -252,6 +269,11 @@ body.modo-reglas .solo-tests { display: none; }
       <ul class="leyenda" id="leyenda"></ul>
       <button class="f-min" id="ley-min" title="Hide or show the legend">–</button>
     </div>
+    <div class="flota-graf" id="flota-graf">
+      <span class="rotulo">Where the built-up went · inside the boundary</span>
+      <div id="graf-cambio"></div>
+      <button class="f-min" id="graf-min" title="Hide or show the chart">–</button>
+    </div>
     <div class="flota" id="flota">
       <div class="f-it"><span>Agglomeration</span><select id="ciudad"></select></div>
       <div class="f-it"><span>Year</span><div class="f-anios" id="f-anios"></div><select id="anio" hidden></select></div>
@@ -272,6 +294,9 @@ body.modo-reglas .solo-tests { display: none; }
       <div class="f-it f-mas"><span><label class="f-chk"><input type="checkbox" id="mb-on"> MapBiomas</label></span>
         <div class="f-fila"><select id="mb-estilo"><option value="relleno">filled</option><option value="borde">outline</option></select>
         <input type="range" id="mb-opac" min="0" max="100" value="30" title="Transparency of MapBiomas"></div></div>
+      <div class="f-it f-mas solo-reglas-f"><span>Panels</span><div class="f-fila">
+        <label class="f-chk"><input type="checkbox" id="ver-graf" checked> Change chart</label>
+        <label class="f-chk"><input type="checkbox" id="ver-der" checked> Right panel</label></div></div>
       <button class="f-min" id="f-min" title="Hide or show the map controls">–</button>
     </div>
   </div>
@@ -424,7 +449,8 @@ P(p) = percentile p of the tract densities of that city and census</div>
 
 <script>
 "use strict";
-const DATOS = "datos_rev/";
+const DATOS = "datos_v18/";   // paso 15 --revisados --salida datos_v18: capas que cubren el limite final v18 (paso 24 --sufijo v18)
+const INDICE_URL = DATOS + "indice.json";   // perimetro = limite final v18 (el perimetro EPH no se dibuja)
 const ANIOS = [1990, 2000, 2010, 2020];
 const CENSO = { 1990: "1991", 2000: "2001", 2010: "2010", 2020: "2022" };
 const COL_ANIO = { 1990: "#8db3dd", 2000: "#4f86c0", 2010: "#1f4e79", 2020: "#0b2642" };
@@ -432,7 +458,7 @@ const COL_ANIO = { 1990: "#8db3dd", 2000: "#4f86c0", 2010: "#1f4e79", 2020: "#0b
 const CORTES = [0, 300, 500, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3250, 3500, 3750, 4000, 4500, 5000];
 // prueba 3: percentiles de la densidad de los radios de la propia ciudad
 const PCTS = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95];
-const opciones = m => m === "reg" ? PCTS : m === "t3" ? PCTS.concat([Infinity]) : m === "t2" ? CORTES.concat([Infinity]) : CORTES;
+const opciones = m => m === "reg" ? [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100] : m === "t3" ? PCTS.concat([Infinity]) : m === "t2" ? CORTES.concat([Infinity]) : CORTES;
 const MIN_CIUDAD = 0.10;   // universo del percentil: radios con >= 10 % de su superficie en la ciudad
 
 const fmt0 = x => Math.round(x).toLocaleString("en-US");
@@ -619,7 +645,8 @@ function corteP(slug, anio, p) {
   const h = (x.length - 1) * p / 100, lo = Math.floor(h);
   return lo + 1 < x.length ? x[lo] + (h - lo) * (x[lo + 1] - x[lo]) : x[lo];
 }
-const corteDe = (slug, anio, m, v) => m === "t3" || m === "reg" ? corteP(slug, anio, v) : v;
+// en reglas, con "density cuts fixed on 2022" el motor usa los radios de 2022 en todos los anios: el grafico tambien
+const corteDe = (slug, anio, m, v) => m === "reg" ? corteP(slug, st.r.pref ? 2020 : anio, v) : m === "t3" ? corteP(slug, anio, v) : v;
 const opcionActual = () => st.m === "reg" ? st.r.p2 : st.m === "t3" ? st.pct : st.corte;
 const corteActual = () => corteDe(st.slug, st.anio, st.m, opcionActual());
 
@@ -655,11 +682,12 @@ const RC = {
   ow: { c: "#8c510a", t: "removed: water or protected area today (Overture)" },
   oc: { c: "#bf812d", t: "removed: farmland or cropland today, no building (Overture)" },
   on: { c: "#e31a1c", t: "removed: no building nearby today (Overture)" },
-  od: { c: "#737373", t: "road, not built-up (Overture)" },
-  of: { c: "#74c476", t: "filled: airport, public space or buildings today (Overture)" },
+  od: { c: "#737373", t: "road: built-up, marked as road (Overture)" },
+  of: { c: "#74c476", t: "filled: public space or buildings today (Overture)" },
+  fa: { c: "#6a3d9a", t: "airport: whole airport counted as built-up (Overture)" },
   oo: { c: "#dccbe6", t: "open land of the city (not yet split into fringe and inside)" },
   uU: { c: "#1f4e79", t: "urbanized" },
-  bC: { c: "#1f4e79", t: "built-up, city" },
+  bC: { c: "#1f4e79", t: "built-up" },
   bO: { c: "#f2c500", t: "built-up, outside the city" },
   bE: { c: "#e6e1ee", t: "not built, inside the city" },
   bA: { c: "#1a9850", t: "added by this rule" },
@@ -674,28 +702,30 @@ const RC = {
 };
 const PX_M2 = 900;   // un pixel de GISD30, 30 x 30 m
 const P5 = [30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95];
+const P10 = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];   // porcentajes y percentiles: de 10 en 10 desde 0
 const RV = {         // valores de cada deslizador
   D: [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500],
-  E: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 101],
-  p2: PCTS,
+  E: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 101],
+  p2: P10,
+  ofq: P10,
   tam: [0, 1, 2, 3, 4, 5, 6, 7, 8],
   gap: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-  p2b: [101].concat(P5),
-  p2t: [101].concat(P5, [98, 100]),
+  p2b: [101].concat(P10),
+  p2t: [101].concat(P10),
   tamb: [1, 2, 3, 4, 5, 6, 7, 8, 9],
-  p3t: PCTS.slice(1).concat([100]),
-  p3: PCTS.slice(1, 11),
+  p3t: P10,
+  p3: P10,
   k: [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4],
-  S: [101, 95, 90, 85, 80, 75, 70, 60],
-  oa: [0, 30, 50, 70, 90],
+  S: [101].concat(P10.slice().reverse()),
+  oa: P10,
   oc: [0, 1, 2],
   os: [0, 30, 60, 90, 120, 180, 240, 300],
-  oct: [0, 20, 30, 40, 50, 60],
-  oq: PCTS.slice(1).concat([100]),
-  ofe: [0, 10, 20, 30, 40, 50, 60, 80],
-  oab: [0, 1, 2, 5, 10, 20],
-  pf: [50, 60, 70, 75, 80, 85, 90, 95, 98],
-  sx: [0, 5, 10, 20, 30, 50],
+  oct: P10,
+  oq: P10,
+  ofe: P10,
+  oab: [0, 1, 2, 5].concat(P10.slice(1)),   // por debajo de 10 % tambien: un aeropuerto se ve construido de a poco
+  pf: P10,
+  sx: [0, 5].concat(P10.slice(1)),
 };
 // clases de parche del paso 18 (version 2): 1-9 por tamano, 9 = mas de 100 ha; 15 agua u orilla
 const TAM_T = ["none", "≤ 0.5 ha", "≤ 1 ha", "≤ 2 ha", "≤ 5 ha", "≤ 10 ha", "≤ 20 ha", "≤ 50 ha", "≤ 100 ha", "any size"];
@@ -704,12 +734,13 @@ const RT = {
   D: v => v === 0 ? "no ring" : `${v} m`,
   E: v => v === 0 ? "off" : v > 100 ? "all of it" : `< ${v} % built around`,
   p2: v => v === 0 ? "all tracts" : `percentile ${v}`,
+  ofq: v => v === 0 ? "all tracts" : `percentile ${v}`,
   tam: v => TAM_T[v],
   gap: v => v === 0 ? "none" : `≤ ${GAP_M[v]} m`,
-  p2b: v => v > 100 ? "off" : `percentile ${v}`,
-  p2t: v => v > 100 ? "off" : v === 100 ? "percentile 100 (top tract)" : `percentile ${v}`,
+  p2b: v => v > 100 ? "off" : v === 0 ? "all tracts (percentile 0)" : `percentile ${v}`,
+  p2t: v => v > 100 ? "off" : v === 0 ? "all tracts (percentile 0)" : v === 100 ? "percentile 100 (top tract)" : `percentile ${v}`,
   tamb: v => TAM_T[v],
-  p3t: v => v >= 100 ? "all tracts" : `percentile ${v}`,
+  p3t: v => v >= 100 ? "all tracts" : v === 0 ? "no tract of the city (percentile 0)" : `percentile ${v}`,
   p3: v => `percentile ${v}`,
   k: v => `${v} px = ${fmt0(v * PX_M2)} m²`,
   S: v => v > 100 ? "none" : `≥ ${v} % built around`,
@@ -717,7 +748,7 @@ const RT = {
   oc: v => ["off", "OSM farmland", "farmland or ESA cropland"][v],
   os: v => v ? `> ${v} m` : "off",
   oct: v => v ? `≥ ${v} % road` : "off",
-  oq: v => v >= 100 ? "all tracts" : `percentile ${v}`,
+  oq: v => v >= 100 ? "all tracts" : v === 0 ? "only outside the city (percentile 0)" : `percentile ${v}`,
   ofe: v => v ? `≥ ${v} % buildings` : "off",
   oab: v => v ? `≥ ${v} % of it built-up` : "off",
   pf: v => `percentile ${v}`,
@@ -730,14 +761,14 @@ const RL = {
   p2t: "ALL open land inside, in tracts from",
   p3t: "Only in tracts below", p3: "Floor: persons / km² built below", k: "Cap per dwelling", S: "Never trim pixels with",
   oa: "Remove built-up on water", oc: "Remove built-up on crops (no building in the pixel)",
-  os: "Remove built-up with no building within", oct: "Built-up on a road becomes road",
+  os: "Remove built-up with no building within", oct: "Built-up on a road is marked as road",
   oab: "or when GISD30 sees", pf: "Built-up ÷ footprint above", sx: "Exempt tracts with",
-  oq: "Crops, no-building, roads: tracts below", ofe: "Fill open land covered by buildings (tracts from rule 2's percentile)",
+  oq: "Crops, no-building, roads: tracts below", ofe: "Fill open land covered by buildings", ofq: "Fill by buildings: tracts from",
 };
-const RG = { "0b": ["oab"], 0: ["oa", "oc", "os", "oct", "oq", "ofe"], 1: ["D", "E"], 2: ["p2", "tam", "gap", "p2b", "tamb", "p2t"], 3: ["p3t", "p3", "k", "pf", "sx", "S"] };
-st.r = { D: 200, E: 0, p2: 25, tam: 3, gap: 2, p2b: 50, tamb: 4, p2t: 75, on1: true, on2: true, on3: true, modo: "tope",
-         p3t: 25, p3: 10, k: 1, S: 80, fuera: true,
-         on0: true, oa: 50, op: true, oc: 1, os: 60, oct: 30, oq: 50, ofa: true, ofp: true, ofe: 30, pf: 90, sx: 10, oab: 2, otc: true };
+const RG = { "0b": ["oab"], 0: ["oa", "oc", "os", "oct", "oq", "ofe", "ofq"], 1: ["D", "E"], 2: ["p2", "tam", "gap", "p2b", "tamb", "p2t"], 3: ["p3t", "p3", "k", "pf", "sx", "S"] };
+st.r = { D: 200, E: 0, p2: 30, tam: 3, gap: 2, p2b: 50, tamb: 4, p2t: 70, on1: false, on2: false, on3: false, modo: "tope",
+         p3t: 30, p3: 10, k: 1, S: 80, fuera: true,
+         on0: false, oa: 50, op: true, oc: 1, os: 60, oct: 30, oq: 50, ofa: true, ofp: true, ofe: 30, ofq: 30, pf: 90, sx: 10, oab: 2, otc: true };
 st.edOn = false; st.edOpac = 0.7; st.vb = 0; st.etapa = 4; st.r.rc = true; st.r.ofh = true; st.r.r1m = true; st.r.r3ed = true; st.r.pref = true;
 // reclasificacion final: cada clase de las reglas pasa a urbanizado, franja, abierto capturado o nada
 st.anio = 1990;
@@ -821,9 +852,9 @@ function aerActivo(slug, anio) {
 }
 function ovLlena(O, i, denso, act) {
   if (!O || !st.r.on0) return false;
-  if (st.r.ofa && (O.fl[i] & 2) && act && act[O.ac[i]]) return true;
-  if (st.r.ofp && (O.fl[i] & 4)) return true;
-  return st.r.ofe > 0 && denso && O.ed[i] >= st.r.ofe;
+  if (st.r.ofa && (O.fl[i] & 2) && act && act[O.ac[i]]) return "fa";
+  if (st.r.ofp && (O.fl[i] & 4)) return "of";
+  return st.r.ofe > 0 && denso && O.ed[i] >= st.r.ofe ? "of" : false;
 }
 function ovCortes(slug, anio) {
   // percentiles de densidad urbanizada para la regla 0 (oq) y para el relleno por edificios (p2)
@@ -930,7 +961,7 @@ function parchesDe(mask, w, h) {
 // densidades de la siguiente. Un pixel que la regla 0 decide (sacado o sumado por Overture) queda
 // bloqueado: ninguna regla posterior lo cambia. El recorte (regla 3) solo toca construido de
 // GISD30 que sigue en pie.
-const KN = ["", "rb", "ru", "oo", "rr", "ro", "rf", "of", "ow", "oc", "on", "od", "re", "rx"];
+const KN = ["", "rb", "ru", "oo", "rr", "ro", "rf", "of", "ow", "oc", "on", "od", "re", "rx", "fa"];
 const K = Object.fromEntries(KN.map((k, i) => [k, i]));
 // estado de cada pixel en cada etapa, en bits
 const EB = 1, EC = 2, EF = 4, EL = 8;   // construido · ciudad · franja del borde (regla 1) · bloqueado (regla 0)
@@ -1033,7 +1064,7 @@ function ciudadAngel(B, X) {
   const E = parches8(ext, w, h), toca = new Uint8Array(E.tam.length);
   for (let i = 0; i < n; i++) if (PM[i] && E.lab[i]) toca[E.lab[i]] = 1;
   const city = new Uint8Array(n);
-  for (let i = 0; i < n; i++) city[i] = E.lab[i] && toca[E.lab[i]] ? 1 : 0;
+  for (let i = 0; i < n; i++) city[i] = PM[i] && E.lab[i] && toca[E.lab[i]] ? 1 : 0;   // la ciudad no sale del limite
   return city;
 }
 function ciudadDe(X, E, ch) {
@@ -1044,7 +1075,7 @@ function ciudadDe(X, E, ch) {
     for (let i = 0; i < X.n; i++) B[i] = E[i] & EB ? 1 : 0;
     const c = ciudadAngel(B, X);
     for (let i = 0; i < X.n; i++) E[i] = c[i] ? E[i] | EC : E[i] & ~EC;
-  } else if (ch) for (let i = 0; i < X.n; i++) if (ch[i] === K.of || ch[i] === K.rf) E[i] |= EC;
+  } else if (ch) for (let i = 0; i < X.n; i++) if (ch[i] === K.of || ch[i] === K.fa || ch[i] === K.rf) E[i] |= EC;
 }
 // cortes de densidad: percentil de los radios de cada capa (como antes), o valores fijos sacados de
 // los radios de 2022 de la ciudad del paso 11 (st.r.pref), los mismos en todos los anios y reglas
@@ -1078,7 +1109,10 @@ function baseDe(slug, anio) {
   for (let r = 1; r < nr; r++) { sb += Y.construido[r - 1]; sn += nb1[r]; }
   const f = sn > 0 ? sb / sn : ha / 100;   // km2 por pixel, calibrado con lo construido del paso 11
   for (const q of Object.keys(BASE)) if (q.startsWith(slug) === false) delete BASE[q];
-  return BASE[k] = { slug, anio, w, h, n, nr, mpx, ha, f, rid, c0, B0, Y, O, c, PM: perimMask(c, w, h) };
+  // recorte: fuera del limite final no hay nada; ninguna regla lo ve, no se pinta y no suma
+  const PM = perimMask(c, w, h);
+  for (let i = 0; i < n; i++) if (!PM[i]) { B0[i] = 0; c0[i] = 0; }
+  return BASE[k] = { slug, anio, w, h, n, nr, mpx, ha, f, rid, c0, B0, Y, O, c, PM };
 }
 function densidadE(X, pred) {
   // densidad por radio: personas / km2 de ciudad; universo de percentiles: radios con >= 10 % de su area en la ciudad
@@ -1122,18 +1156,22 @@ function regla0(X, P) {
   if (!O || !st.r.on0) return R;
   const D0 = densidadE(X, i => P.E[i] & EC);
   R.dq = st.r.oq >= 100 ? Infinity : corteD(X, D0.univ, st.r.oq);
-  R.d2o = st.r.p2 === 0 ? 0 : corteD(X, D0.univ, st.r.p2);
+  R.d2o = st.r.ofq === 0 ? 0 : corteD(X, D0.univ, st.r.ofq);   // propio de la regla 0: la regla 2 no la cambia
   const act = R.act = aerActivoE(X, P.E);
   const soloAer = st.r.ofh && X.anio < 2020;   // los edificios y espacios publicos de hoy no estaban necesariamente antes
   const aer = i => act && (O.fl[i] & 2) && act[O.ac[i]];
   let alguno = false;
   for (let i = 0; i < n; i++) {
+    if (!X.PM[i]) continue;   // fuera del limite: ni se saca ni se llena (aeropuertos incluidos)
     const e = P.E[i], d = D0.dens[rid[i]];
     if (e & EB) {
       const o = ovQuita(O, i, 0, !(e & EC) || d < 0 || d < R.dq);
-      if (o) { E[i] = (e & ~EB) | EL; ch[i] = K[o]; alguno = true; }
-    } else if ((e & EC) && !soloAer ? ovLlena(O, i, d >= 0 && d >= R.d2o, act) : aer(i)) {
-      E[i] = e | EB | EL; ch[i] = K.of; alguno = true;
+      // la calle es construido: queda construida y bloqueada (ninguna regla posterior la recorta), solo cambia de clase
+      if (o === "od") { E[i] = e | EL; ch[i] = K.od; }
+      else if (o) { E[i] = (e & ~EB) | EL; ch[i] = K[o]; alguno = true; }
+    } else {
+      const q = (e & EC) && !soloAer ? ovLlena(O, i, d >= 0 && d >= R.d2o, act) : aer(i) ? "fa" : false;
+      if (q) { E[i] = e | EB | EL; ch[i] = K[q]; alguno = true; }
     }
   }
   if (alguno) ciudadDe(X, E, ch);
@@ -1226,25 +1264,30 @@ function regla3(X, P) {
   const fuera = st.r.fuera && modo3() !== "piso";
   // 2 · solo lo construido de GISD30 que sigue en pie y, con st.r.r3ed, sin edificio hoy (no recorta
   // fabricas, galpones ni universidades en radios con pocas viviendas)
-  const cand = i => { const e = P.E[i]; return (e & EB) && !(e & EL) && B0[i] && ((e & EC) || fuera) && !(st.r.r3ed && O && O.ed[i] > 0); };
+  const cand0 = i => { const e = P.E[i]; return (e & EB) && !(e & EL) && B0[i] && ((e & EC) || fuera); };
+  const cand = i => cand0(i) && !(st.r.r3ed && O && O.ed[i] > 0);
+  // con r3ed los pixeles con edificio no se recortan, pero cuentan contra el tope: kb = los que se quedan por eso,
+  // nbT = todo lo construido recortable sin r3ed (la razon construido / huella se mide sobre eso)
+  const kb = new Float64Array(nr), nbT = new Float64Array(nr);
   const hs = new Float64Array(nr * 101), hsn = new Float64Array(nr * 101), fpx = new Float64Array(nr), svc = new Float64Array(nr), tot = new Float64Array(nr), nb = new Float64Array(nr);
   for (let i = 0; i < n; i++) {
     const r = rid[i];
     if (O) { fpx[r] += O.ed[i] / 100; tot[r]++; if (O.fl[i] & 10) svc[r]++; }
+    if (cand0(i)) { nbT[r]++; if (!cand(i)) kb[r]++; }
     if (cand(i)) { nb[r]++; hs[r * 101 + share[i]]++; if (O && O.ed[i] === 0) hsn[r * 101 + share[i]]++; }
   }
   const viv = Y.viv || [], t = new Int16Array(nr).fill(-1), sinEd = new Uint8Array(nr), rz = [];
-  if (modo3() === "huella") for (let r = 1; r < nr; r++) { const j = r - 1; if (nb[r] > 0 && fpx[r] > 0 && D3.u[r] * f >= MIN_CIUDAD * Y.area[j]) rz.push(nb[r] / fpx[r]); }
+  if (modo3() === "huella") for (let r = 1; r < nr; r++) { const j = r - 1; if (nbT[r] > 0 && fpx[r] > 0 && D3.u[r] * f >= MIN_CIUDAD * Y.area[j]) rz.push(nbT[r] / fpx[r]); }
   const rf = rz.length ? percentilV(rz, st.r.pf) : Infinity;
   let nEx = 0;
   if (modo3() !== "no") for (let r = 1; r < nr; r++) {
     const j = r - 1, d = D3.dens[r];
     if (!(d < 0 || d < d3t) || nb[r] === 0) continue;
     if (modo3() === "huella") {
-      const razon = fpx[r] > 0 ? nb[r] / fpx[r] : Infinity;
+      const razon = fpx[r] > 0 ? nbT[r] / fpx[r] : Infinity;
       if (razon <= rf) continue;
       if (st.r.sx > 0 && tot[r] > 0 && 100 * svc[r] / tot[r] >= st.r.sx) { nEx++; continue; }
-      const sobra = nb[r] - fpx[r] * rf;
+      const sobra = nbT[r] - fpx[r] * rf;
       let m = 0, tr = 0;
       while (tr <= 100 && m < sobra) { m += hsn[r * 101 + tr]; tr++; }
       if (tr > 0) { t[r] = tr; sinEd[r] = 1; }
@@ -1253,7 +1296,7 @@ function regla3(X, P) {
     let keep = -1;
     if (modo3() === "piso" && bC[r] > 0 && Y.personas[j] / (bC[r] * f) < d3) keep = Y.personas[j] / d3 / f;
     else if (modo3() === "tope" && viv[j] >= 0) keep = viv[j] * st.r.k * PX_M2 / 1e6 / f;
-    if (keep >= 0) t[r] = umbralShare(hs, null, r, keep);
+    if (keep >= 0) t[r] = umbralShare(hs, null, r, Math.max(0, keep - kb[r]));   // lo que se queda por tener edificio ya ocupa tope
   }
   let alguno = false;
   for (let i = 0; i < n; i++) {
@@ -1272,7 +1315,7 @@ function etapaMemo(key, guarda, fn) {
   if (guarda) { ETAPAS.set(key, v); while (ETAPAS.size > 6) ETAPAS.delete(ETAPAS.keys().next().value); }
   return v;
 }
-const PCLAVES = [["rc"], ["pref", "ofh", "on0", "oa", "op", "oc", "os", "oct", "oq", "ofa", "ofp", "ofe", "p2", "oab", "otc"], ["r1m", "on1", "D", "E"],
+const PCLAVES = [["rc"], ["pref", "ofh", "on0", "oa", "op", "oc", "os", "oct", "oq", "ofa", "ofp", "ofe", "ofq", "oab", "otc"], ["r1m", "on1", "D", "E"],
                  ["on2", "p2", "tam", "gap", "p2b", "tamb", "p2t"], ["r3ed", "on3", "modo", "p3t", "p3", "k", "S", "fuera", "pf", "sx"]];
 const pTxt = j => PCLAVES[j].map(c => st.r[c]).join(",");
 function rcalc(slug, anio) {
@@ -1290,34 +1333,37 @@ function rcalc(slug, anio) {
   return RCALC[key] = S;
 }
 function resumenE(X, ET, guarda) {
-  const { n, f, rid, Y, nr, O } = X;
+  // todo es dentro del limite (X.PM): afuera las capas ya vienen vacias (baseDe); el filtro queda por seguridad
+  const { n, f, rid, Y, nr, O, PM } = X;
   // por etapa: km2 construido de la ciudad, construido fuera, abierto de la ciudad (y franja), lo que suma y lo que saca
   const T = ET.map((s, j) => {
     let cb = 0, ob = 0, co = 0, fr = 0, add = 0, rem = 0;
     const p = j ? ET[j - 1].E : null;
     for (let i = 0; i < n; i++) {
+      if (!PM[i]) continue;
       const e = s.E[i];
       if (e & EB) { if (e & EC) cb++; else ob++; } else if (e & EC) { co++; if (e & EF) fr++; }
       if (p) { if ((e & EB) && !(p[i] & EB)) add++; else if (!(e & EB) && (p[i] & EB)) rem++; }
     }
     return { cb: cb * f, ob: ob * f, co: co * f, fr: fr * f, add: add * f, rem: rem * f };
   });
-  const tipo = { ow: 0, oc: 0, on: 0, od: 0 };
-  let oRemOut = 0, oFill = 0, oFill0 = 0, edge = 0, fill = 0, drop = 0, dropOut = 0;
+  const tipo = { ow: 0, oc: 0, on: 0, od: 0 }, tipoT = { ow: 0, oc: 0, on: 0, od: 0 };
+  let oRemOut = 0, oFill = 0, oFill0 = 0, oAer = 0, oAer0 = 0, edge = 0, fill = 0, drop = 0, dropOut = 0;
   const fillR = new Float64Array(nr), dropR = new Float64Array(nr), edgeR = new Float64Array(nr), acu = [0, 0, 0, 0];
   const Z = new Uint8Array(0), E0 = ET[0].E, c1 = ET[1].ch, c2 = ET[2].ch || Z, c3 = ET[3].ch, c4 = ET[4].ch;
   const cls = guarda ? new Uint8Array(n) : null, et = guarda ? new Uint8Array(n) : null;
   for (let i = 0; i < n; i++) {
-    const e0 = E0[i], r = rid[i];
-    if (O && (e0 & EB)) { const a = e0 & EC ? 0 : 2; acu[a + 1]++; if (O.ed[i] > 0) acu[a]++; }
+    const e0 = E0[i], r = rid[i], dentro = PM[i] === 1;
+    if (O && dentro && (e0 & EB)) { const a = e0 & EC ? 0 : 2; acu[a + 1]++; if (O.ed[i] > 0) acu[a]++; }
     const q1 = c1[i], q2 = c2.length ? c2[i] : 0, q3 = c3[i], q4 = c4[i];
-    if (q1) {
+    if (q1 && dentro) {
       if (q1 === K.of) { oFill += f; if (!(e0 & EC)) oFill0 += f; }
-      else if (e0 & EC) tipo[KN[q1]] += f; else oRemOut += f;
+      else if (q1 === K.fa) { oAer += f; if (!(e0 & EC)) oAer0 += f; }
+      else { tipoT[KN[q1]] += f; if (e0 & EC) tipo[KN[q1]] += f; else if (q1 !== K.od) oRemOut += f; }
     }
-    if (q2 === K.re) { edge += f; edgeR[r] += f; }
-    if (q3 === K.rf) { fill += f; fillR[r] += f; }
-    if (q4 === K.rx) { if (ET[3].E[i] & EC) { drop += f; dropR[r] += f; } else dropOut += f; }
+    if (dentro && q2 === K.re) { edge += f; edgeR[r] += f; }
+    if (dentro && q3 === K.rf) { fill += f; fillR[r] += f; }
+    if (dentro && q4 === K.rx) { if (ET[3].E[i] & EC) { drop += f; dropR[r] += f; } else dropOut += f; }
     if (guarda) {
       cls[i] = e0 & EB ? (e0 & EC ? K.rb : K.ru) : e0 & EC ? K.oo : 0;
       if (q1) { cls[i] = q1; et[i] = 1; }
@@ -1332,7 +1378,7 @@ function resumenE(X, ET, guarda) {
   const R0 = ET[1], R2 = ET[3], R3 = ET[4];
   return {
     f, mpx: X.mpx, ha: X.ha, T, acuerdo: ET[0].acuerdo, ET: guarda ? ET : null, cls, et,
-    built0: T[0].cb, built1: T[4].cb, pop, oRem: tipo.ow + tipo.oc + tipo.on + tipo.od, oRemOut, oTipo: tipo, oFill, oFill0,
+    built0: T[0].cb, built1: T[4].cb, pop, oRem: tipo.ow + tipo.oc + tipo.on, oRoad: tipoT.od, oAer, oAer0, oRemOut, oTipo: tipo, oTipoT: tipoT, oFill, oFill0,
     edge, fill, drop, dropOut, ring: T[4].fr, open: T[4].co - T[4].fr, nF: nz(fillR), nT: nz(dropR), nE: nz(edgeR), fillR, dropR, edgeR,
     dq: R0.dq, d2: R2.d2, dHi: R2.dHi, dTot: R2.dTot, du: R2.du, d3: R3.d3, d3t: R3.d3t, db: R3.db, rf: R3.rf, rz: R3.rz, nEx: R3.nEx,
     fpx: R3.fpx, acu, act: R0.act,
@@ -1349,12 +1395,100 @@ function rcalcTodos(slug) {
     if (faltan.length) pedidoAnios = setTimeout(paso, 0); else if (st.m === "reg") panelDerecho();
   }, 250);
 }
+// ---------- conteos de lo que se ve, dentro del limite (X.PM) ----------
+function conteoVista(S) {
+  // cuantos pixeles de cada clase pinta el mapa en la etapa y vista elegidas: la leyenda suma exactamente lo que se ve
+  if (!S || !S.ET) return null;
+  const k = st.etapa + "|" + st.vb; S._cv = S._cv || {};
+  if (S._cv[k]) return S._cv[k];
+  const PM = baseDe(st.slug, st.anio).PM, n = S.ET[0].E.length, px = {};
+  for (let i = 0; i < n; i++) { if (!PM[i]) continue; const c = vistaPixel(S, i); if (c) px[c] = (px[c] || 0) + 1; }
+  return S._cv[k] = { px };
+}
+function flujos(S, s) {
+  // de la capa de partida a la de la etapa s: construido que queda, y lo que entra o sale, por la regla que lo cambio
+  if (!S || !S.ET) return null;
+  S._fl = S._fl || {};
+  if (S._fl[s]) return S._fl[s];
+  const PM = baseDe(st.slug, st.anio).PM, E0 = S.ET[0].E, Es = S.ET[s].E, n = E0.length;
+  let b0 = 0, b1 = 0, bb = 0, road = 0; const rem = {}, add = {};
+  for (let i = 0; i < n; i++) {
+    if (!PM[i]) continue;
+    const a = E0[i] & EB, b = Es[i] & EB;
+    if (a) b0++; if (b) b1++;
+    if (a && b) { if (S.cls[i] === K.od && S.et[i] && S.et[i] <= s) road++; else bb++; continue; }
+    if (!a && !b) continue;
+    const c = S.et[i] && S.et[i] <= s ? KN[S.cls[i]] : "x", o = a ? rem : add;
+    o[c] = (o[c] || 0) + 1;
+  }
+  return S._fl[s] = { b0, b1, bb, road, rem, add };
+}
+const CAUSA = { ow: "water or protected area", oc: "farmland, no building", on: "no building nearby", od: "road (still built-up)",
+  re: "edge discount (rule 1)", rx: "trimmed (rule 3)", of: "public space, buildings (rule 0)", fa: "airport (rule 0)", rf: "open land filled (rule 2)", x: "other" };
+const CAUSA_COL = c => c === "x" ? "#bdbdbd" : RC[c].c;
+function grafCambio(C) {
+  const el = $("graf-cambio"); if (!el) return;
+  if (st.m !== "reg") return;
+  if (!C || !C.ET) { el.innerHTML = `<p class="ayuda">No rules data for this year.</p>`; return; }
+  const s = st.etapa, F = flujos(C, s), f = C.f, nom = ["start", "rule 0", "rule 1", "rule 2", "rule 3"][s];
+  const km = p => fmt1(p * f) + " km²", pc = p => F.b0 ? (100 * p / F.b0).toLocaleString("en-US", { maximumFractionDigits: 1 }) + " %" : "";
+  if (s === 0) { el.innerHTML = `<p class="ayuda">Built-up at the start: <b>${km(F.b0)}</b> (${fmt0(F.b0)} px). Pick "Rule 0" or later in "Show the layer after" to see where it went.</p>`; return; }
+  const ORD_R = ["ow", "oc", "on", "re", "rx", "x"], ORD_A = ["fa", "of", "rf", "x"];
+  const R = ORD_R.filter(c => F.rem[c] > 0).map(c => [c, F.rem[c]]), A = ORD_A.filter(c => F.add[c] > 0).map(c => [c, F.add[c]]);
+  const remT = R.reduce((a, x) => a + x[1], 0), addT = A.reduce((a, x) => a + x[1], 0);
+  const W = 386, esc = s0 => String(s0).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const tip = (c, p, verbo) => `<title>${esc(CAUSA[c])}: ${verbo} ${km(p)} · ${fmt0(p)} px · ${pc(p)} of the starting built-up</title>`;
+  // dos barras en la misma escala: el construido de partida (lo que queda + lo que sale) y el de despues (lo que queda + lo que entra)
+  const mx = Math.max(F.b0, F.b1, 1), bx = 4, bw = W - 8, bh = 16;
+  const barra = (y, segs, rot) => {
+    let x = bx, g = `<text x="${bx}" y="${y - 4}" font-size="11" fill="#333">${rot}</text>`;
+    segs.forEach(([c, p, v], j) => {
+      const w = p / mx * bw; if (w <= 0) return;
+      const ww = Math.max(w - (j < segs.length - 1 ? 2 : 0), 0.8);
+      g += `<rect x="${x}" y="${y}" width="${ww}" height="${bh}" rx="${j === 0 ? 3 : 0}" fill="${c === "k" ? RC.rb.c : CAUSA_COL(c)}">${c === "k" ? `<title>built-up kept: ${km(p)} · ${fmt0(p)} px</title>` : tip(c, p, v)}</rect>`;
+      x += w;
+    });
+    return g;
+  };
+  const kq = [["k", F.bb]].concat(F.road ? [["od", F.road, "kept as built-up, marked as road:"]] : []);
+  let g = barra(16, kq.concat(R.map(([c, p]) => [c, p, "removed"])), `Built-up at the start: ${km(F.b0)} · ${fmt0(F.b0)} px`)
+        + barra(52, kq.concat(A.map(([c, p]) => [c, p, "added"])), `Built-up after ${nom}: ${km(F.b1)} · ${fmt0(F.b1)} px (${F.b1 >= F.b0 ? "+" : "−"}${km(Math.abs(F.b1 - F.b0))})`);
+  // sankey: construido de partida y no construido que entra (izquierda) hacia construido despues y no construido que sale (derecha)
+  const y0 = 92, Hs = 190, gap = 14, tot = F.b0 + addT, k = tot ? (Hs - (addT && F.b0 ? gap : 0)) / tot : 0, h = p => p * k;
+  const xL = 116, xR = W - 116, nw = 9, xm = (xL + nw + xR) / 2;
+  const banda = (ya, yb, t, col, ttl) => {
+    if (t <= 0) return "";
+    const tt = Math.max(t, 0.8), x0 = xL + nw, x1 = xR;
+    return `<path d="M${x0},${ya} C${xm},${ya} ${xm},${yb} ${x1},${yb} L${x1},${yb + tt} C${xm},${yb + tt} ${xm},${ya + tt} ${x0},${ya + tt} Z" fill="${col}" fill-opacity=".55" stroke="${col}" stroke-opacity=".9" stroke-width=".4">${ttl}</path>`;
+  };
+  const nodo = (x, y, t, rot, val, izq) => t <= 0 ? "" : `<rect x="${x}" y="${y}" width="${nw}" height="${Math.max(t, 1)}" fill="#444"></rect>`
+    + `<text x="${izq ? x - 5 : x + nw + 5}" y="${y + Math.max(t, 1) / 2 - 2}" font-size="11" fill="#333" text-anchor="${izq ? "end" : "start"}">${rot}</text>`
+    + `<text x="${izq ? x - 5 : x + nw + 5}" y="${y + Math.max(t, 1) / 2 + 10}" font-size="10.5" fill="#666" text-anchor="${izq ? "end" : "start"}">${val}</text>`;
+  const yLB = y0, yLN = y0 + h(F.b0) + (addT && F.b0 ? gap : 0);
+  const KEEP = F.bb + F.road, yRB = y0, yRN = y0 + h(KEEP + addT) + (remT && (KEEP + addT) ? gap : 0);
+  g += nodo(xL, yLB, h(F.b0), "Built-up, start", km(F.b0), true) + nodo(xL, yLN, h(addT), "Not built → built", km(addT), true);
+  g += nodo(xR, yRB, h(KEEP + addT), "Built-up, " + nom, km(F.b1), false) + nodo(xR, yRN, h(remT), "Built → not built", km(remT), false);
+  g += banda(yLB, yRB, h(F.bb), RC.rb.c, `<title>built-up kept: ${km(F.bb)} · ${fmt0(F.bb)} px · ${pc(F.bb)} of the starting built-up</title>`);
+  if (F.road) g += banda(yLB + h(F.bb), yRB + h(F.bb), h(F.road), RC.od.c, tip("od", F.road, "kept as built-up, marked as road:"));
+  let a = yLB + h(KEEP), b = yRN;
+  for (const [c, p] of R) { g += banda(a, b, h(p), CAUSA_COL(c), tip(c, p, "removed")); a += h(p); b += h(p); }
+  a = yLN; b = yRB + h(KEEP);
+  for (const [c, p] of A) { g += banda(a, b, h(p), CAUSA_COL(c), tip(c, p, "added")); a += h(p); b += h(p); }
+  const alto = Math.max(yLN + h(addT), yRN + h(remT)) + 16;
+  const fila = (c, p, sg) => `<tr><td><i style="background:${c === "k" ? RC.rb.c : CAUSA_COL(c)}"></i>${c === "k" ? "built-up kept" : esc(CAUSA[c])}</td><td class="n">${sg}${km(p)}</td><td class="n">${fmt0(p)} px</td><td class="n">${pc(p)}</td></tr>`;
+  let t = fila("k", F.bb, "");
+  if (F.road) t += fila("od", F.road, "");
+  for (const [c, p] of R) t += fila(c, p, "−");
+  for (const [c, p] of A) t += fila(c, p, "+");
+  el.innerHTML = `<svg width="${W}" height="${alto}" viewBox="0 0 ${W} ${alto}" style="display:block;font-family:inherit">${g}</svg>`
+    + `<table>${t}</table><p class="ayuda">From the start layer to the layer after ${nom}, ${st.anio}. Only pixels inside the final boundary count; % is of the starting built-up. Hover a band for its numbers.</p>`;
+}
 function vistaPixel(S, i) {
   // clase que se pinta en la etapa elegida (st.etapa 0-4), segun la vista (st.vb)
   const s = st.etapa, e = S.ET[s].E[i];
   if (st.vb === 0) {   // construido / no construido, con lo que esta regla suma o saca
-    if (s > 0) { const p = S.ET[s - 1].E[i]; if ((e & EB) && !(p & EB)) return "bA"; if (!(e & EB) && (p & EB)) return "bR"; }
-    return e & EB ? (e & EC ? "bC" : "bO") : e & EC ? "bE" : null;
+    // solo dos colores: construido (de la ciudad o no, calles y aeropuertos incluidos) y no construido de la ciudad
+    return e & EB ? "bC" : e & EC ? "bE" : null;
   }
   if (st.vb === 1) {   // lo que ve la regla siguiente
     if (e & EB) return e & EC ? "nB" : "nO";
@@ -1367,12 +1501,79 @@ function vistaPixel(S, i) {
   return e0 & EB ? (e0 & EC ? "rb" : "ru") : e0 & EC ? "oo" : null;
 }
 
+// ---------- ayuda (?) de cada parametro: que hace exactamente en el motor ----------
+// "percentil" = percentil de la densidad urbanizada (personas / km2 de ciudad) entre los radios de la ciudad con al menos
+// 10 % de su area en la ciudad de la capa; con "density cuts fixed on 2022" se usan los radios de 2022 en todos los anios.
+const AYUDA_R = {
+  rc: "After every rule the city is rebuilt from the built-up layer that rule hands on, with Angel's rule: built pixels with at least 25 % built-up in the 1 km square around them are urban or suburban; open land within 100 m of them is fringe; enclosed open patches under 200 ha are captured; and the city is every connected piece of that which touches the final boundary. So removing built-up can shrink the city and move its edge, and filling can grow it. Off: the city stays the one of step 11 and only filled pixels are added to it.",
+  pref: "Several rules act only in tracts above or below a density percentile. Off: the percentile is taken among the tracts of the layer being processed, so the same percentile means a different density in 1990 and 2020 and after each rule. On: each percentile is turned once into a density value (persons per km² of city) from the city's 2022 tracts, and that value is used in every year and every rule.",
+  on0: "Rule 0 uses Overture Maps (today's buildings, roads, water, land use and airports) to remove built-up that cannot be built and to add land that is urban but not built-up in GISD30. Every pixel it changes is locked: later rules never touch it again. Off: the layer passes through unchanged.",
+  op: "A built pixel inside an Overture protected area (national or provincial park, reserve) becomes not built. Applies in every tract and every year, whatever the density.",
+  oa: "A built pixel whose area is covered by Overture water at least this share becomes not built (rivers, lakes and reservoirs that GISD30 reads as built). Applies in every tract and year. 0 = off.",
+  oc: "A built pixel with no building in it and no building within 30 m, lying on farmland, becomes not built (greenhouses and bare fields that look built). 'OSM farmland' uses only farmland mapped in OpenStreetMap; the second option also uses the ESA WorldCover cropland class. Only acts where the 'tracts below' slider allows.",
+  os: "A built pixel whose nearest Overture building is farther than this distance becomes not built (bare soil, quarries, dry riverbeds). Only acts where the 'tracts below' slider allows. 0 = off.",
+  oct: "A built pixel with no building in it and at least this share of its area covered by road is marked as road (grey). A road is built-up: the pixel stays built and counts in every total, and it is locked so rules 1 and 3 never remove it. It only changes class, so you can see how much of the built-up is road. Only acts where the 'tracts below' slider allows. 0 = off.",
+  oq: "The three rules above (crops, no building nearby, roads) only act outside the city, or inside it in tracts whose density is below this percentile. In dense fabric a 30 m pixel mixes streets and houses, so it is left alone. 100 = they act in every tract; 0 = only outside the city.",
+  ofa: "An airport (Overture airport area: grounds, runways, aprons, joined when they touch) counts as urban as a whole, from the first year it is active: its open pixels become built-up and locked, in their own class (purple). Active is decided by the two options below; either is enough.",
+  otc: "The airport is active in a year if any of its pixels is part of the city that year.",
+  oab: "The airport is also active in a year if GISD30 already sees at least this share of its area as built-up that year (runways and terminals appear in GISD30 before the city reaches them). 0 = this test is off.",
+  ofp: "Open land of the city that Overture maps as a park, square, sports pitch or cemetery becomes built-up (urban use without roofs). Only in 2020 if the option below is ticked.",
+  ofe: "Open land of the city whose pixel is covered by today's building footprints at least this share becomes built-up (GISD30 missed it), only in tracts at or above the percentile of the next slider. Only in 2020 if the 'before 2020' option is ticked. 0 = off.",
+  ofq: "Rule 0's own density limit for the fill by buildings: only tracts at or above this percentile are filled. It belongs to rule 0, so moving rule 2's sliders never changes what rule 0 did. 0 = every tract.",
+  ofh: "Overture shows today. Today's buildings and parks were not necessarily there in 1990, 2000 or 2010. Ticked: before 2020 rule 0 only removes and adds airports (which are dated by the two airport tests); it never fills by buildings or public space.",
+  on1: "Rule 1 marks an edge ring: open land of the city within the ring width of the city edge stays fringe and rule 2 never fills it. Off: no ring.",
+  r1m: "Ticked: the ring is not a step of its own; it is only the no-fill zone used by rule 2 (the recomputed city already carries Angel's 100 m fringe). The discount slider is then disabled.",
+  D: "Width of the edge ring, measured from the edge of the city of the current layer. Open land of the city closer than this to the edge is fringe and is never filled. 0 = no ring.",
+  E: "Inside the ring, a GISD30 built pixel with less than this share of built-up in the 150 m square around it becomes not built (scattered edge pixels). Only works when the ring is a step of its own. 0 = off.",
+  on2: "Rule 2 fills open land inside the city that is probably built and missed by the satellite: small patches and narrow gaps in dense tracts. Water and the edge ring are never filled. Off: nothing is filled.",
+  p2: "Rule 2 fills only in tracts whose density is at or above this percentile. 0 = every tract.",
+  tam: "Open land inside the city is grouped in patches (pixels touching by a side, outside the ring, not water). In the tracts allowed above, patches up to this size become built-up; bigger ones (parks, vacant lots) stay open.",
+  gap: "Also fill narrow gaps: an open pixel is filled if closing the built-up with a disk of this radius covers it (a gap narrower than about twice this radius between built pixels), in the same tracts. 'none' = off.",
+  p2b: "In denser tracts, at or above this percentile, bigger patches can be filled (next slider). 'off' = no second size class.",
+  tamb: "The largest patch filled in the tracts of the previous slider.",
+  p2t: "In the densest tracts, at or above this percentile, all open land inside the city becomes built-up whatever its size, except water and the edge ring. 'off' = never.",
+  on3: "Rule 3 removes GISD30 built-up that a tract cannot hold given its population. It never touches pixels locked by rule 0 or filled by rule 2, only GISD30 built-up still standing. Choose how the excess is measured with the three buttons. Off: nothing is trimmed.",
+  modo: "Percentile floor: a tract with fewer persons per km² of built-up than the floor percentile loses built-up until it reaches it. Dwelling cap: a tract keeps at most (2022 dwellings × the cap) of built-up. Footprint cap: a tract whose built-up is more than a given multiple of today's building footprint is cut back to that multiple. In every mode the most scattered pixels go first.",
+  p3t: "Rule 3 only acts in tracts whose density is below this percentile. 100 = every tract. At 0 no tract of the city is trimmed, but tracts with no city land at all are still trimmed when 'the cap also trims built-up outside the city' is ticked.",
+  p3: "Floor mode: the percentile of persons per km² of built-up among the city's tracts that sets the floor. A tract below it keeps only the built-up its population justifies at the floor density.",
+  k: "Dwelling cap mode: built-up allowed per 2022 dwelling, in 30 m pixels (900 m² each). A tract keeps at most dwellings × this. Pixels kept because they have a building today (option below) count against the cap; the rest of the allowance goes to the least scattered pixels.",
+  pf: "Footprint cap mode: for each tract, built-up ÷ today's building footprint. The cap is this percentile of that ratio among the city's tracts; tracts above it are cut back to it. Only pixels with no building today are removed.",
+  sx: "Footprint cap mode: tracts with at least this share of their area in schools, hospitals or airport are not trimmed (large unroofed grounds). 0 = no exemption.",
+  S: "Pixels with at least this share of built-up in the 150 m square around them are never trimmed (compact fabric). Trimming always starts with the pixels with the least built-up around them. 'none' = no pixel is protected.",
+  fuera: "The cap also trims built-up outside the city (scattered built-up in the boundary but not in the recomputed city), with the same tract cap.",
+  r3ed: "Only trim built pixels that have no building today (Overture). Keeps factories, warehouses and universities in tracts with few dwellings.",
+};
+const REGLA_DE = { oab: 0, oa: 0, oc: 0, os: 0, oct: 0, oq: 0, ofe: 0, ofq: 0, op: 0, ofa: 0, otc: 0, ofp: 0, ofh: 0, on0: 0,
+  D: 2, E: 1, r1m: 2, on1: 2, p2: 2, tam: 2, gap: 2, p2b: 2, tamb: 2, p2t: 2, on2: 2,
+  p3t: 3, p3: 3, k: 3, pf: 3, sx: 3, S: 3, fuera: 3, r3ed: 3, modo: 3, on3: 3 };
+function verRegla(c) {
+  // la capa mostrada pasa a la de la regla que se esta tocando: el mapa y la leyenda muestran lo que esa regla suma y saca
+  // solo avanza: si ya se mira una regla posterior, se queda ahi (volver atras escondia lo que hacen las reglas siguientes)
+  const r = REGLA_DE[c]; if (r === undefined) return;
+  st.etapa = Math.max(st.etapa, r + 1);
+}
+const qBtn = c => AYUDA_R[c] ? `<button type="button" class="q" data-q="${c}" title="What does this do?">?</button>` : "";
+const qTxt = c => AYUDA_R[c] ? `<p class="qh" id="qh-${c}">${AYUDA_R[c]}</p>` : "";
+function armarAyuda() {
+  // (?) en las casillas y en los encabezados de regla; los deslizadores ya lo traen
+  const pegar = (el, c) => { if (!el || el.querySelector(".q")) return; el.insertAdjacentHTML("beforeend", qBtn(c)); el.insertAdjacentHTML("afterend", qTxt(c)); };
+  for (const c of ["op", "ofa", "otc", "ofp", "ofh", "r1m", "r3ed", "fuera", "rc", "pref"]) { const i = $("r-" + c); if (i) pegar(i.closest("label"), c); }
+  for (const n of [0, 1, 2, 3]) pegar($("on" + n).closest("h4"), "on" + n);
+  pegar($("r-modo"), "modo");
+  document.addEventListener("click", e => {
+    const b = e.target.closest(".q"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const p = $("qh-" + b.dataset.q); if (!p) return;
+    p.classList.toggle("on"); b.classList.toggle("on", p.classList.contains("on"));
+  }, true);
+}
+
 // deslizadores
 function deslizador(clave) {
   const vals = RV[clave], i = Math.max(0, vals.indexOf(st.r[clave]));
-  return `<div class="desliz" id="dz-${clave}"><div class="arriba"><span>${RL[clave]}</span><b id="dv-${clave}">${RT[clave](vals[i])}</b></div>
+  return `<div class="desliz" id="dz-${clave}"><div class="arriba"><span>${RL[clave]}${qBtn(clave)}</span><b id="dv-${clave}">${RT[clave](vals[i])}</b></div>
     <input type="range" id="dr-${clave}" min="0" max="${vals.length - 1}" step="1" value="${i}">
-    <div class="marcas"><span>${RT[clave](vals[0]).replace(/ =.*/, "")}</span><span>${RT[clave](vals[vals.length - 1]).replace(/ =.*/, "")}</span></div></div>`;
+    <div class="marcas"><span>${RT[clave](vals[0]).replace(/ =.*/, "")}</span><span>${RT[clave](vals[vals.length - 1]).replace(/ =.*/, "")}</span></div>${qTxt(clave)}</div>`;
 }
 let pedidoR = null;
 // el motor en secuencia recalcula la geometria: se espera a que el deslizador se quede quieto
@@ -1382,12 +1583,13 @@ function armarReglas() {
     + (g === "3" ? `<label class="chk" id="r-fuera-l" style="margin:-4px 0 8px"><input type="checkbox" id="r-fuera"> the cap also trims built-up outside the city</label>` : "");
   for (const claves of Object.values(RG)) for (const c of claves) $("dr-" + c).oninput = e => {
     st.r[c] = RV[c][Number(e.target.value)]; $("dv-" + c).textContent = RT[c](st.r[c]);
-    pedirRapido();
+    verRegla(c); pedirRapido();
   };
-  $("r-fuera").onchange = e => { st.r.fuera = e.target.checked; rapido(); };
-  for (const n of [0, 1, 2, 3]) $("on" + n).onchange = e => { st.r["on" + n] = e.target.checked; rapido(); };
+  $("r-fuera").onchange = e => { st.r.fuera = e.target.checked; verRegla("fuera"); rapido(); };
+  for (const n of [0, 1, 2, 3]) $("on" + n).onchange = e => { st.r["on" + n] = e.target.checked; verRegla("on" + n); rapido(); };
+  armarAyuda();
   $("r-rc").onchange = e => { st.r.rc = e.target.checked; pedirRapido(); };
-  document.querySelectorAll("#r-vb button").forEach(b => b.onclick = () => { st.vb = Number(b.dataset.v); rapido(); });
+  document.querySelectorAll("#r-vb button").forEach(b => b.onclick = () => { st.vb = Number(b.dataset.v); if (st.vb === 2 && st.etapa === 0) st.etapa = 4; rapido(); });
   $("aj-json").onclick = () => guardarAjustes(false);
   $("aj-cmd").onclick = () => guardarAjustes(true);
   $("aj-cargar").onclick = () => $("aj-archivo").click();
@@ -1405,8 +1607,8 @@ function armarReglas() {
     $("aj-nota").textContent = `Loaded ${f.name}. Every rule now uses its settings.`;
   };
   document.querySelectorAll("#r-etapa button").forEach(b => b.onclick = () => { st.etapa = Number(b.dataset.v); rapido(); });
-  for (const k of ["op", "ofa", "ofp", "otc", "ofh", "r1m", "r3ed", "pref"]) $("r-" + k).onchange = e => { st.r[k] = e.target.checked; pedirRapido(); };
-  document.querySelectorAll("#r-modo button").forEach(b => b.onclick = () => { st.r.modo = b.dataset.v; rapido(); });
+  for (const k of ["op", "ofa", "ofp", "otc", "ofh", "r1m", "r3ed", "pref"]) $("r-" + k).onchange = e => { st.r[k] = e.target.checked; verRegla(k); pedirRapido(); };
+  document.querySelectorAll("#r-modo button").forEach(b => b.onclick = () => { st.r.modo = b.dataset.v; verRegla("modo"); rapido(); });
 }
 function ponerReglasIzq() {
   for (const claves of Object.values(RG)) for (const c of claves) {
@@ -1503,10 +1705,12 @@ function panelReglas() {
   if (st.r.rc && A) h += cifra("City at the start vs step 11", fmt0(100 * A.ab / Math.max(1, A.a)) + " %", `of step 11's city is in the recomputed city · ${fmt0(100 * A.ab / Math.max(1, A.b))} % of the recomputed city is in step 11's`);
   h += cifra("Urbanized at the end", fmt1(C.built1) + " km²", `GISD30 city built-up ${fmt1(C.built0)} km² · ${C.built1 >= C.built0 ? "+" : "−"}${fmt1(Math.abs(C.built1 - C.built0))} km² · ${fmt0(C.pop)} persons in the tracts of step 11's city`);
   if (OV[st.slug]) {
-    const T = C.oTipo;
-    h += cifra("Removed by Overture (rule 0)", "−" + fmt1(C.oRem) + " km²",
-      `water/protected ${fmt1(T.ow)} · crops ${fmt1(T.oc)} · no building ${fmt1(T.on)} · roads ${fmt1(T.od)} · plus ${fmt1(C.oRemOut)} km² outside the city`);
-    h += cifra("Filled by Overture (rule 0)", "+" + fmt1(C.oFill) + " km²", `airports, public spaces, buildings today · airport land outside the city: ${fmt1(C.oFill0 || 0)} km²`);
+    const T = C.oTipoT;
+    h += cifra("Removed by Overture (rule 0)", "−" + fmt1(C.oRem + C.oRemOut) + " km²",
+      `water/protected ${fmt1(T.ow)} · crops ${fmt1(T.oc)} · no building ${fmt1(T.on)} · of which ${fmt1(C.oRemOut)} km² outside the start city`);
+    h += cifra("Roads (rule 0)", fmt1(C.oRoad) + " km²", "built-up on a road, marked as road: still counted as built-up, and no later rule trims it");
+    h += cifra("Airports (rule 0)", "+" + fmt1(C.oAer) + " km²", `open land of active airports counted as built-up · outside the start city: ${fmt1(C.oAer0)} km²`);
+    h += cifra("Filled by Overture (rule 0)", "+" + fmt1(C.oFill) + " km²", `public spaces and buildings today · outside the start city: ${fmt1(C.oFill0 || 0)} km²`);
   } else h += cifra("Overture", "no tags", "this agglomeration has no Overture tags yet");
   h += cifra("Filled (rule 2)", "+" + fmt1(C.fill) + " km²", `${fmt0(C.nF)} tracts · ${fmt1(C.fill + C.open > 0 ? 100 * C.fill / (C.fill + C.open) : 0)} % of the interior open land`);
   if (C.edge > 0) h += cifra("Discounted at the edge (rule 1)", "−" + fmt1(C.edge) + " km²", `${fmt0(C.nE)} tracts · built-up within ${st.r.D} m of the edge, ${RT.E(st.r.E)}`);
@@ -1532,7 +1736,8 @@ function panelReglas() {
     { n: "trimmed (rule 3)", c: RC.rx.c, v: S.map(x => !x ? NaN : x.drop), w: 2.4 },
     { n: "discounted at the edge (rule 1)", c: RC.re.c, v: S.map(x => !x ? NaN : x.edge), w: 2.4 },
     { n: "removed by Overture (rule 0)", c: RC.on.c, v: S.map(x => !x ? NaN : x.oRem), w: 2.4 },
-    { n: "filled by Overture (rule 0)", c: RC.of.c, v: S.map(x => !x ? NaN : x.oFill), w: 2.4 } ] });
+    { n: "filled by Overture (rule 0)", c: RC.of.c, v: S.map(x => !x ? NaN : x.oFill), w: 2.4 },
+    { n: "airports (rule 0)", c: RC.fa.c, v: S.map(x => !x ? NaN : x.oAer), w: 2.4 } ] });
   const Y = RADIOS[st.slug][a];
   if (modo3() === "tope") {
     const v = [];
@@ -1765,8 +1970,7 @@ async function dibujar(encuadrar) {
       capaPerim = L.layerGroup([
         L.geoJSON(c.perimetro, { pane: "perimetro", interactive: false, style: { color: "#111", weight: 5.5, opacity: 0.45, fill: false } }),
         L.geoJSON(c.perimetro, { pane: "perimetro", interactive: false, style: { color: "#ffffff", weight: 3.2, opacity: 1, fill: false, dashArray: "9 6" } }),
-        // el perimetro de analisis del proyecto al que reemplaza el revisado (paso 24)
-        ...(c.perimetro_proyecto ? [L.geoJSON(c.perimetro_proyecto, { pane: "perimetro", interactive: false, style: { color: "#e8590c", weight: 2.4, opacity: 1, fill: false } })] : []) ]);
+      ]);
       ciudadActual = st.slug;
     }
     if (encuadrar) map.fitBounds(c.limites, { padding: [10, 10] });
@@ -1909,7 +2113,7 @@ function ayudaCorte() {
 }
 function leyenda() {
   const E = ETQ[st.m], COL = colores(st.m);
-  const item = (clave, color, texto) => `<li><label><input type="checkbox" data-clase="${clave}" ${st.ocultas.has(clave) ? "" : "checked"}><i style="background:${color}"></i>${texto}</label></li>`;
+  const item = (clave, color, texto) => `<li><label style="display:flex;align-items:center"><input type="checkbox" data-clase="${clave}" ${st.ocultas.has(clave) ? "" : "checked"}><i style="background:${color}"></i>${texto}</label></li>`;
   let h = "";
   if (st.capa === "mbu") {
     h += item("u1", MBU.u1.c, MBU.u1.t);
@@ -1932,26 +2136,27 @@ function leyenda() {
     const C = RDAT[st.slug + st.anio] && tieneReglas() ? rcalc(st.slug, st.anio) : null, T = C ? C.oTipo : {};
     const km = (x, signo) => C && isFinite(x) ? ` <b style="color:var(--ink);font-weight:600;white-space:nowrap;margin-left:auto">${signo}${fmt1(Math.abs(x))} km²</b>` : "";
     const sec = (t, on) => `<li class="sec">${t}${on === false ? " · off" : ""}</li>`;
-    const it = (c, t, extra = "") => h += item(c, RC[c].c, t + extra);
+    // cada renglon suma los pixeles que el mapa pinta con ese color, dentro del limite
+    const V = C && C.ET ? conteoVista(C) : null, SIG = { bA: "+", of: "+", fa: "+", rf: "+", bR: "−", ow: "−", oc: "−", on: "−", re: "−", rx: "−" };
+    const kmv = c => { if (!V) return ""; const p = V.px[c] || 0; return `<span class="kmv">${p ? SIG[c] || "" : ""}${fmt1(p * C.f)} km²<small>${fmt0(p)} px</small></span>`; };
+    const it = (c, t) => h += item(c, RC[c].c, t + kmv(c));
+    if (V) h += `<li style="color:var(--ink3);font-size:11px">Counts: what the map paints in each color, inside the final boundary</li>`;
     const e = st.etapa, Te = C ? C.T[e] : null, nom = ["the start", "rule 0", "rule 1", "rule 2", "rule 3"][e];
     if (st.vb === 0) {
       h += sec(`Layer after ${nom}`);
-      it("bC", "built-up, city", km(Te && Te.cb, ""));
-      it("bO", "built-up, outside the city", km(Te && Te.ob, ""));
-      it("bE", "not built, inside the city", km(Te && Te.co, ""));
-      if (e > 0) {
-        h += sec(`What ${nom} changed`);
-        it("bA", "added (not built → built)", km(Te && Te.add, "+"));
-        it("bR", "removed (built → not built)", km(Te && Te.rem, "−"));
-      }
+      it("bC", "built-up (in the city or not; roads and airports included)");
+      it("bE", "not built, inside the city");
+      h += `<li style="color:var(--ink3);font-size:11px">Not built outside the city: no color. What each rule added or removed: the chart, or "Which rule changed it".</li>`;
     } else if (st.vb === 1) {
       h += sec(e < 4 ? `What ${["rule 0", "rule 1", "rule 2", "rule 3"][e]} sees` : "Final layer");
-      it("nB", e < 4 ? "built-up of the city" : "urbanized (built-up of the city)", km(Te && Te.cb, ""));
-      it("nO", "built-up outside the city", km(Te && Te.ob, ""));
-      if (e >= (st.r.r1m ? 3 : 2)) it("nF", "edge ring (fringe): open, never filled", km(Te && Te.fr, ""));
-      it("nE", e < 4 ? "open land of the city" : "captured open space", km(Te && Te.co - Te.fr, ""));
+      it("nB", e < 4 ? "built-up of the city" : "urbanized (built-up of the city)");
+      it("nO", "built-up outside the city: still built (scattered pixels and roads that are not part of the city)");
+      if (e >= (st.r.r1m ? 3 : 2)) it("nF", "edge ring (fringe): open, never filled");
+      it("nE", e < 4 ? "open land of the city" : "captured open space");
       if (e >= 1) it("nL", "locked by rule 0 (removed): open, never filled");
     } else {
+      // una regla posterior a la etapa elegida todavia no corrio: sus pixeles no se pintan
+      const aun = j => j + 1 > e ? `<li style="color:var(--ink3);font-size:12px">not on the map yet: pick "Rule ${j}" or later in "Show the layer after"</li>` : "";
       h += sec("Start (GISD30)");
       it("rb", "built-up of the city, unchanged");
       it("ru", "built-up outside the city, unchanged");
@@ -1959,21 +2164,26 @@ function leyenda() {
       if (OV[st.slug]) {
         h += sec("Rule 0 · Overture", st.r.on0);
         if (st.r.on0) {
-          it("ow", "removed: water or protected area", km(T.ow, "−"));
-          it("oc", "removed: farmland, no building", km(T.oc, "−"));
-          it("on", "removed: no building nearby", km(T.on, "−"));
-          it("od", "removed: road", km(T.od, "−"));
-          it("of", "added: airport, public space, buildings", km(C && C.oFill, "+"));
+          h += aun(0);
+          it("ow", "removed: water or protected area");
+          it("oc", "removed: farmland, no building");
+          it("on", "removed: no building nearby");
+          it("od", "road: still built-up, marked as road");
+          it("fa", "added: airport");
+          it("of", "added: public space, buildings");
         }
       }
       h += sec("Rule 1 · Edge ring", st.r.on1 && st.r.D > 0);
+      if (st.r.on1 && st.r.D > 0) h += aun(1);
       if (jD() > 0) it("rr", `open land within ${st.r.D} m of the edge: ring`);
-      if (eE() > 0) it("re", `removed at the edge (${RT.E(st.r.E)})`, km(C && C.edge, "−"));
+      if (eE() > 0) it("re", `removed at the edge (${RT.E(st.r.E)})`);
       h += sec("Rule 2 · Fill inside", st.r.on2);
-      it("rf", "added: open land filled", km(C && C.fill, "+"));
+      if (st.r.on2) h += aun(2);
+      it("rf", "added: open land filled");
       it("ro", "open land inside, kept open");
       h += sec("Rule 3 · Trim", modo3() !== "no");
-      if (modo3() !== "no") it("rx", { piso: "removed: below the percentile floor", tope: "removed: over the dwelling cap", huella: "removed: over the footprint cap, no building" }[modo3()], km(C && C.drop, "−"));
+      if (modo3() !== "no") h += aun(3);
+      if (modo3() !== "no") it("rx", { piso: "removed: below the percentile floor", tope: "removed: over the dwelling cap", huella: "removed: over the footprint cap, no building" }[modo3()]);
     }
     h += sec("Other layers");
     if (st.capa === "lim") h += `<li><i style="background:none;border:1.5px solid ${ROJO}"></i>census tract limit</li>`;
@@ -1986,8 +2196,9 @@ function leyenda() {
   }
   h += `<li><label><input type="checkbox" id="ed-ley" ${st.edOn ? "checked" : ""}><i style="background:#141414"></i>buildings today (Overture)</label></li>`;
   h += `<li><label><input type="checkbox" id="mb-ley" ${st.mbOn ? "checked" : ""}><i style="${st.mbEstilo === "borde" ? `background:none;border:2px solid ${MB_COL};box-sizing:border-box` : `background:${MB_COL}`}"></i>MapBiomas urban, ${CENSO[st.anio]}</label></li>`;
-  h += `<li><label><input type="checkbox" id="perim" ${st.perim ? "checked" : ""}><i style="background:#555;border:2px dashed #fff;box-sizing:border-box"></i>analysis perimeter</label></li>`;
+  h += `<li><label><input type="checkbox" id="perim" ${st.perim ? "checked" : ""}><i style="background:#555;border:2px dashed #fff;box-sizing:border-box"></i>final boundary (v18)</label></li>`;
   $("leyenda").innerHTML = h;
+  if (st.m === "reg") grafCambio(RDAT[st.slug + st.anio] && tieneReglas() ? rcalc(st.slug, st.anio) : null);
   $("leyenda").querySelectorAll("input[data-clase]").forEach(x => x.onchange = () => {
     if (x.checked) st.ocultas.delete(x.dataset.clase); else st.ocultas.add(x.dataset.clase);
     rapido();
@@ -2083,7 +2294,7 @@ function histograma(el) {
     const d = Math.pow(10, L0 + (x - m.l) / (W - m.l - m.r) * (L1 - L0));
     if (st.m === "t3" || st.m === "reg") {
       const p = 100 * univ.filter(v => v < d).length / Math.max(1, univ.length);
-      return PCTS.reduce((a, b) => Math.abs(b - p) < Math.abs(a - p) ? b : a);
+      return (st.m === "reg" ? RV.p2 : PCTS).reduce((a, b) => Math.abs(b - p) < Math.abs(a - p) ? b : a);
     }
     return CORTES.reduce((a, b) => Math.abs(Math.log(Math.max(b, 1)) - Math.log(d)) < Math.abs(Math.log(Math.max(a, 1)) - Math.log(d)) ? b : a);
   };
@@ -2255,7 +2466,7 @@ function pestana(p) {
   document.querySelectorAll(".metodo").forEach(d => d.classList.toggle("on", d.id === "p-" + p));
 }
 // los parametros de las reglas como texto, en el orden de 23_corregido.R (--rg o --config)
-function rgTexto() { const R = st.r; return [R.D, R.p2, R.tam, R.gap, R.p2b, R.tamb, R.modo, R.p3, R.k, R.S, R.fuera ? 1 : 0, R.p2t, R.on1 ? 1 : 0, R.on2 ? 1 : 0, R.on3 ? 1 : 0, R.E, R.p3t, R.on0 ? 1 : 0, R.oa, R.op ? 1 : 0, R.oc, R.os, R.oct, R.oq, R.ofa ? 1 : 0, R.ofp ? 1 : 0, R.ofe, R.pf, R.sx, R.oab, R.otc ? 1 : 0, R.rc ? 1 : 0, R.ofh ? 1 : 0, R.r1m ? 1 : 0, R.r3ed ? 1 : 0, R.pref ? 1 : 0, st.vb, st.etapa].join(","); }
+function rgTexto() { const R = st.r; return [R.D, R.p2, R.tam, R.gap, R.p2b, R.tamb, R.modo, R.p3, R.k, R.S, R.fuera ? 1 : 0, R.p2t, R.on1 ? 1 : 0, R.on2 ? 1 : 0, R.on3 ? 1 : 0, R.E, R.p3t, R.on0 ? 1 : 0, R.oa, R.op ? 1 : 0, R.oc, R.os, R.oct, R.oq, R.ofa ? 1 : 0, R.ofp ? 1 : 0, R.ofe, R.pf, R.sx, R.oab, R.otc ? 1 : 0, R.rc ? 1 : 0, R.ofh ? 1 : 0, R.r1m ? 1 : 0, R.r3ed ? 1 : 0, R.pref ? 1 : 0, st.vb, st.etapa, R.ofq].join(","); }
 function guardarAjustes(copiar) {
   const rg = rgTexto(), cmd = `Rscript Rpipe/scripts/23_corregido.R --rg "${rg}"`;
   if (copiar) { navigator.clipboard.writeText(cmd).then(() => { $("aj-nota").textContent = "Command copied. Paste it in a terminal at the repository root."; }); return; }
@@ -2269,7 +2480,7 @@ function guardarAjustes(copiar) {
 }
 function aplicarRg(rg) {
   // los parametros de las reglas desde el texto rg (enlace, archivo guardado o --rg del paso 23)
-  const v = decodeURIComponent(rg).split(","), cl = ["D", "p2", "tam", "gap", "p2b", "tamb", "modo", "p3", "k", "S", "fuera", "p2t", "on1", "on2", "on3", "E", "p3t", "on0", "oa", "op", "oc", "os", "oct", "oq", "ofa", "ofp", "ofe", "pf", "sx", "oab", "otc", "rc", "ofh", "r1m", "r3ed", "pref", "vb", "etapa"];
+  const v = decodeURIComponent(rg).split(","), cl = ["D", "p2", "tam", "gap", "p2b", "tamb", "modo", "p3", "k", "S", "fuera", "p2t", "on1", "on2", "on3", "E", "p3t", "on0", "oa", "op", "oc", "os", "oct", "oq", "ofa", "ofp", "ofe", "pf", "sx", "oab", "otc", "rc", "ofh", "r1m", "r3ed", "pref", "vb", "etapa", "ofq"];
   cl.forEach((c, i) => {
     if (v[i] === undefined) return;
     if (c === "modo") { if (v[i] === "no") st.r.on3 = false; else if (["piso", "tope", "huella"].includes(v[i])) st.r.modo = v[i]; }
@@ -2277,7 +2488,10 @@ function aplicarRg(rg) {
     else if (c === "vb") { if (/^[0-2]$/.test(v[i])) st.vb = Number(v[i]); }
     else if (c === "etapa") { if (/^[0-4]$/.test(v[i])) st.etapa = Number(v[i]); }
     else if (["fuera", "on0", "on1", "on2", "on3", "op", "ofa", "ofp", "otc"].includes(c)) st.r[c] = v[i] === "1";
-    else if (RV[c].includes(Number(v[i]))) st.r[c] = Number(v[i]);
+    else if (RV[c] && v[i] !== "" && isFinite(Number(v[i]))) {
+      // valores de antes de los pasos de 10 (p. ej. p2 = 25): el permitido mas cercano
+      const x = Number(v[i]); st.r[c] = RV[c].reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);
+    }
   });
 }
 function guardarHash() {
@@ -2307,13 +2521,13 @@ function leerHash() {
 
 const vistaInicial = (location.hash.match(/v=(metodos|resultados|reglas)/) || [])[1] || (/(^|[#&])m=/.test(location.hash) ? undefined : "reglas");
 async function iniciar() {
-  try { INDICE = await json(DATOS + "indice.json", { cache: "no-cache" }); }
+  try { INDICE = await json(INDICE_URL, { cache: "no-cache" }); }
   catch (e) {
     $("cargando").style.display = "block";
-    $("cargando").innerHTML = "Could not read <code>datos_rev/indice.json</code>. Serve this folder over http (for example <code>python -m http.server</code>) instead of opening the file directly.";
+    $("cargando").innerHTML = "Could not read <code>datos_v18/indice.json</code>. Serve this folder over http (for example <code>python -m http.server</code>) instead of opening the file directly.";
     return;
   }
-  st.slug = INDICE.ciudades.some(c => c.slug === "salta") ? "salta" : INDICE.ciudades[0].slug;
+  st.slug = (INDICE.ciudades.find(c => c.slug === "salta" || c.slug === "salta_v18") || INDICE.ciudades[0]).slug;
   leerHash();
   $("ciudad").innerHTML = INDICE.ciudades.map(c => `<option value="${c.slug}">${c.nombre}${c.landsat.length ? "" : " (no Landsat)"}</option>`).join("");
   $("ciudad").value = st.slug;
@@ -2327,6 +2541,13 @@ async function iniciar() {
   L.DomEvent.disableClickPropagation($("flota")); L.DomEvent.disableScrollPropagation($("flota"));
   $("f-min").onclick = () => { const m = $("flota").classList.toggle("min"); $("f-min").textContent = m ? "+" : "–"; };
   L.DomEvent.disableClickPropagation($("flota-ley")); L.DomEvent.disableScrollPropagation($("flota-ley"));
+  const panel = (id, clase, k) => {
+    const x = $(id), on = localStorage.getItem(k) !== "0";
+    x.checked = on; document.body.classList.toggle(clase, !on);
+    x.onchange = () => { localStorage.setItem(k, x.checked ? "1" : "0"); document.body.classList.toggle(clase, !x.checked); map.invalidateSize(); if (x.checked) rapido(); };
+  };
+  panel("ver-graf", "sin-graf", "frc_graf"); panel("ver-der", "sin-der", "frc_der"); setTimeout(() => map.invalidateSize(), 0);
+  $("graf-min").onclick = () => { const m = $("flota-graf").classList.toggle("min"); $("graf-min").textContent = m ? "+" : "–"; };
   $("ley-min").onclick = () => { const m = $("flota-ley").classList.toggle("min"); $("ley-min").textContent = m ? "+" : "–"; };
   $("fondo").value = st.fondo;
   $("capa").value = st.capa;

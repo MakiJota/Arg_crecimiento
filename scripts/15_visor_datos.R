@@ -37,6 +37,7 @@
 #
 # Uso: Rscript Rpipe/scripts/15_visor_datos.R [--ciudades salta,jujuy]
 #      Rscript Rpipe/scripts/15_visor_datos.R --revisados [--ciudades salta_rev]
+#      Rscript Rpipe/scripts/15_visor_datos.R --revisados --salida datos_v18 --ciudades salta_v18
 
 Sys.setenv(PROJ_LIB = system.file("proj", package = "terra"),
            PROJ_DATA = system.file("proj", package = "terra"),
@@ -64,7 +65,7 @@ CIUDADES <- if (is.na(match("--ciudades", args))) TODAS else strsplit(arg("--ciu
 # la lee extension.html); sin --ciudades, todos ellos. Los visores de los 31 aglomerados no los ven.
 REV <- "--revisados" %in% args
 if (REV) {
-  SAL <- file.path(RPIPE, "docs", "visor", "datos_rev")
+  SAL <- file.path(RPIPE, "docs", "visor", arg("--salida", "datos_rev"))   # --salida datos_v18: limites del paso 35
   if (is.na(match("--ciudades", args))) CIUDADES <- revisados(RPIPE)
 } else if (length(intersect(CIUDADES, revisados(RPIPE))))
   stop("perimetro revisado en --ciudades: va con --revisados, a docs/visor/datos_rev/", call. = FALSE)
