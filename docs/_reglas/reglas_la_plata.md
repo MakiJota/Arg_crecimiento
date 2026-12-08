@@ -7,57 +7,65 @@ permalink: /reglas/la_plata/
 
 # Gran La Plata
 
-GISD30 against the layer corrected by the rules, and the typology of new built-up, inside the final boundary (white dashed line). Method and rule values: [Method]({{ site.baseurl }}/reglas/metodo/).
+Everything inside the final boundary (white dashed line). Method and rule values: [Method]({{ site.baseurl }}/reglas/metodo/).
 
+<style>
+.rg-bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:6px 0;font-size:14px}
+.rg-btns{display:inline-flex;border:1px solid #ccc;border-radius:6px;overflow:hidden}
+.rg-btns button{border:0;border-left:1px solid #ddd;background:#fff;padding:4px 11px;cursor:pointer;font:inherit}
+.rg-btns button:first-child{border-left:0}.rg-btns button.on{background:#1f4e79;color:#fff}
+.rg-swipe{position:relative;height:620px;border:1px solid #ddd;border-radius:6px;overflow:hidden}
+.rg-swipe .leaflet-container,div#rg-m1{height:100%}
+div#rg-m2{height:600px;border:1px solid #ddd;border-radius:6px}
+.rg-swipe input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:1000;background:transparent;-webkit-appearance:none;appearance:none;pointer-events:none}
+.rg-swipe input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid #333;cursor:ew-resize;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.rg-swipe input[type=range]::-moz-range-thumb{pointer-events:auto;width:30px;height:30px;border-radius:50%;background:#fff;border:2px solid #333;cursor:ew-resize}
+.rg-swipe input[type=range]::-webkit-slider-runnable-track{background:transparent}.rg-swipe input[type=range]::-moz-range-track{background:transparent}
+.rg-linea{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#fff;z-index:999;pointer-events:none;box-shadow:0 0 3px rgba(0,0,0,.5)}
+.rg-et{position:absolute;top:10px;z-index:999;background:rgba(255,255,255,.92);padding:3px 8px;border-radius:5px;font-size:13px;font-weight:600;pointer-events:none}
+.rg-et.izq{left:52px;color:#b2182b}.rg-et.der{right:10px;color:#2166ac}
+.rg-pix{image-rendering:pixelated}
+.rg-ley{font-size:12.5px;color:#555;margin:2px 0 14px}.rg-li{white-space:nowrap;margin-right:10px}
+.rg-li i,.rg-tab i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.rg-tit{font-weight:600;margin:10px 0 2px}.rg-tab{font-size:13px}.rg-tab td,.rg-tab th{padding:2px 8px}
+</style>
 
-<div id="mapa" style="height:620px;border:1px solid #ddd;border-radius:6px"></div>
-<div style="margin:8px 0 4px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px">
-  <span><b>Show</b> <select id="capa"><option value="cmp_1990">GISD30 vs corrected, 1990</option><option value="cmp_2000">GISD30 vs corrected, 2000</option><option value="cmp_2010">GISD30 vs corrected, 2010</option><option value="cmp_2020" selected>GISD30 vs corrected, 2020</option><option value="tip_1990_2000">New built-up 1990–2000: typology</option><option value="tip_2000_2010">New built-up 2000–2010: typology</option><option value="tip_2010_2020">New built-up 2010–2020: typology</option><option value="tip_1990_2020">New built-up 1990–2020: typology</option></select></span>
-  <span><b>Transparency</b> <input type="range" id="opac" min="0" max="100" value="20" style="vertical-align:middle"></span>
-  <span id="ley"></span>
-</div>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-(function () {
-  const U = "{{ site.baseurl }}/assets/reglas/la_plata/", B = [[-35.316496576332, -58.2545356240015], [-34.7548319643269, -57.5712022601325]];
-  const LEY = {
-    cmp: [["#1f4e79", "built in both"], ["#e31a1c", "only in GISD30: removed by the rules"], ["#1a9850", "only corrected: added by the rules"]],
-    tip: [["#1b9e77", "infill"], ["#d95f02", "extension"], ["#7570b3", "leapfrog"], ["#969696", "built in both years"], ["#000000", "removed by a rule"]] };
-  const map = L.map("mapa", { preferCanvas: true });
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    { maxZoom: 19, attribution: "Imagery: Esri, Maxar, Earthstar Geographics" }).addTo(map);
-  map.fitBounds(B);
-  let capa = null;
-  const ver = () => {
-    const v = document.getElementById("capa").value, op = 1 - document.getElementById("opac").value / 100;
-    if (capa) map.removeLayer(capa);
-    capa = L.imageOverlay(U + v + ".png", B, { opacity: op, className: "pix" }).addTo(map);
-    const k = v.startsWith("cmp") ? "cmp" : "tip";
-    document.getElementById("ley").innerHTML = LEY[k].map(([c, t]) => `<span style="white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:${c};border-radius:2px;vertical-align:-1px;margin-right:4px"></i>${t}</span>`).join(" &nbsp; ");
-  };
-  document.getElementById("capa").onchange = ver;
-  document.getElementById("opac").oninput = () => { if (capa) capa.setOpacity(1 - document.getElementById("opac").value / 100); };
-  fetch(U + "limite.geojson").then(r => r.json()).then(g => { const l = L.geoJSON(g, { style: { color: "#fff", weight: 2, dashArray: "6 5", fill: false } }).addTo(map); map.fitBounds(l.getBounds()); });
-  ver();
-})();
-</script>
-<style>.pix { image-rendering: pixelated; }</style>
 
+## 1 · Built-up: GISD30 and the corrected layer
 
-## GISD30 and the corrected layer
+Drag the white handle: to its left, GISD30 as it comes (red); to its right, the layer corrected by the rules (blue).
 
-Built-up in km² inside the final boundary.
+<div class="rg-bar"><span><b>Year</b> <span class="rg-btns" id="rg-anios"></span></span><span><b>Transparency</b> <input type="range" id="rg-op1" min="0" max="100" value="15" style="vertical-align:middle"></span></div>
+<div class="rg-swipe"><div id="rg-m1"></div><div class="rg-linea" id="rg-linea"></div><input type="range" id="rg-sw" min="0" max="1" step="0.001" value="0.5" aria-label="Swipe between GISD30 and the corrected layer"><span class="rg-et izq" id="rg-et-izq"></span><span class="rg-et der" id="rg-et-der"></span></div>
 
-| | 1990 | 2000 | 2010 | 2020 |
+### How much built-up
+
+<div id="rg-g1"></div>
+
+| km² | 1990 | 2000 | 2010 | 2020 |
 |---|---:|---:|---:|---:|
-| GISD30 | 136.6 | 157.0 | 209.2 | 276.9 |
-| corrected | 148.3 | 169.1 | 219.0 | 286.4 |
-| urban extent (corrected) | 179.0 | 200.5 | 274.7 | 371.5 |
+| GISD30 | 136.9 | 157.4 | 209.7 | 277.6 |
+| corrected | 148.7 | 169.5 | 219.5 | 287.1 |
+| difference | +11.7 | +12.1 | +9.8 | +9.5 |
+| urban extent of the corrected layer | 179.0 | 200.5 | 274.7 | 371.5 |
 
-## What each rule did
+### What the rules removed and added
 
-Built-up in km² inside the final boundary after each rule, with what that rule added and removed (from the rules engine, with its own km² per pixel; the table above uses the real area of each cell, so they can differ in the last decimal).
+By cause and year: what GISD30 marks as built that the rules took out (below the line), and what they added (above).
+
+<div id="rg-g2"></div>
+
+### From GISD30 to the corrected layer
+
+The year chosen on the map. Hover a band for its numbers.
+
+<div id="rg-sankey"></div>
+
+### Rule by rule
+
+Built-up in km² after each rule, with what that rule added and removed (from the rules engine, with its own km² per pixel, so the last decimal can differ from the tables above).
 
 | layer | 1990 | 2000 | 2010 | 2020 |
 |---|---:|---:|---:|---:|
@@ -67,14 +75,29 @@ Built-up in km² inside the final boundary after each rule, with what that rule 
 | after rule 2 | 149.9 <small>(+12.8 / −0.0)</small> | 172.4 <small>(+16.4 / −0.0)</small> | 225.5 <small>(+20.3 / −0.0)</small> | 296.8 <small>(+23.9 / −0.0)</small> |
 | after rule 3 | 148.2 <small>(+0.0 / −1.6)</small> | 169.0 <small>(+0.0 / −3.3)</small> | 218.9 <small>(+0.0 / −6.6)</small> | 286.3 <small>(+0.0 / −10.5)</small> |
 
-## New built-up by type
+## 2 · Growth: what is new, and where
 
-km² and share of the new built-up of the period.
+New built-up of each period in the corrected layer, by type: **infill** inside the urban extent of the first year, **extension** in patches that touch it, **leapfrog** in patches that do not.
 
-| period | infill | extension | leapfrog | new, total | removed by a rule |
-|---|---:|---:|---:|---:|---:|
-| 1990–2000 | 10.4 (46 %) | 2.5 (11 %) | 9.9 (43 %) | 22.8 | 2.0 |
-| 2000–2010 | 20.9 (40 %) | 8.5 (16 %) | 22.4 (43 %) | 51.8 | 1.9 |
-| 2010–2020 | 30.1 (43 %) | 17.7 (26 %) | 21.5 (31 %) | 69.3 | 1.9 |
-| 1990–2020 | 33.2 (24 %) | 54.5 (39 %) | 52.0 (37 %) | 139.7 | 1.6 |
+<div class="rg-bar"><span><b>Period</b> <span class="rg-btns" id="rg-periodos"></span></span><span><b>Transparency</b> <input type="range" id="rg-op2" min="0" max="100" value="10" style="vertical-align:middle"></span></div>
+<div id="rg-m2"></div>
+<div class="rg-ley" id="rg-ley2"></div>
+
+### How much is new, by type
+
+<div id="rg-g3"></div>
+
+### Pace
+
+<div id="rg-g4"></div>
+
+| period | infill | extension | leapfrog | new, total | km² a year | removed by a rule |
+|---|---:|---:|---:|---:|---:|---:|
+| 1990–2000 | 10.4 (46 %) | 2.5 (11 %) | 9.9 (43 %) | 22.8 | 2.3 | 2.0 |
+| 2000–2010 | 20.9 (40 %) | 8.5 (16 %) | 22.4 (43 %) | 51.8 | 5.2 | 1.9 |
+| 2010–2020 | 30.1 (43 %) | 17.7 (26 %) | 21.5 (31 %) | 69.3 | 6.9 | 1.9 |
+| 1990–2020 | 33.2 (24 %) | 54.5 (39 %) | 52.0 (37 %) | 139.7 | 4.7 | 1.6 |
+
+<script>window.RG = {"url":"{{ site.baseurl }}/assets/reglas/la_plata/","bounds":[[-35.316497,-58.254536],[-34.754832,-57.571202]],"anios":[1990,2000,2010,2020],"gisd":{"1990":136.917726,"2000":157.412255,"2010":209.689225,"2020":277.56039},"corr":{"1990":148.652873,"2000":169.534642,"2010":219.51463,"2020":287.066072},"flujos":{"1990":{"bb":116.405745,"road":13.621434,"rem":{"oc":0.116448,"on":2.614235,"ow":2.503698,"re":0.012678,"rx":1.643487},"add":{"fa":5.748979,"rf":12.876715},"gisd":136.917726,"corr":148.652873},"2000":{"bb":131.845576,"road":15.517405,"rem":{"oc":0.338598,"on":3.475554,"ow":2.877967,"re":0.013592,"rx":3.343563},"add":{"fa":5.731817,"rf":16.439843},"gisd":157.412255,"corr":169.534642},"2010":{"bb":172.407094,"road":20.891751,"rem":{"oc":0.802043,"on":5.48765,"ow":3.515208,"re":0.014481,"rx":6.570999},"add":{"fa":5.904823,"rf":20.310962},"gisd":209.689225,"corr":219.51463},"2020":{"bb":225.638577,"road":26.332425,"rem":{"oc":1.741209,"on":8.786396,"ow":4.534816,"re":0.012666,"rx":10.514302},"add":{"fa":5.856874,"of":5.290742,"rf":23.947455},"gisd":277.56039,"corr":287.066072}},"periodos":["1990_2000","2000_2010","2010_2020","1990_2020"],"tip":{"1990_2000":{"inf":10.433908,"ext":2.506034,"sal":9.867219,"amb":146.333851,"sac":1.973774},"2000_2010":{"inf":20.914691,"ext":8.519984,"sal":22.377323,"amb":167.193257,"sac":1.947755},"2010_2020":{"inf":30.143612,"ext":17.71162,"sal":21.46686,"amb":217.078383,"sac":1.926872},"1990_2020":{"inf":33.2433,"ext":54.487425,"sal":52.001173,"amb":146.668576,"sac":1.639048}},"tipos":[{"k":"inf","t":"infill","c":"#1b9e77"},{"k":"ext","t":"extension","c":"#d95f02"},{"k":"sal","t":"leapfrog","c":"#7570b3"},{"k":"amb","t":"built in both years","c":"#969696"},{"k":"sac","t":"removed by a rule","c":"#000000"}],"colores":{"gisd":"#d7301f","corr":"#2166ac","bb":"#2166ac","od":"#737373","ow":"#8c510a","oc":"#dfc27d","on":"#e7298a","re":"#b2abd2","rx":"#f08a24","fa":"#6a3d9a","of":"#74c476","rf":"#2a9d8f","x":"#bdbdbd"},"nombres":{"bb":"kept as built-up","od":"road (still built-up, rule 0)","ow":"water or protected area (rule 0)","oc":"farmland, no building (rule 0)","on":"no building nearby (rule 0)","re":"edge discount (rule 1)","rx":"trimmed (rule 3)","fa":"airport (rule 0)","of":"public space, buildings today (rule 0)","rf":"open land filled (rule 2)","x":"other"},"orden_rem":["ow","oc","on","re","rx","x"],"orden_add":["fa","of","rf","x"]};</script>
+<script src="{{ site.baseurl }}/assets/reglas/reglas.js"></script>
 

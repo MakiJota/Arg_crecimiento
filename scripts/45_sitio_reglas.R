@@ -70,17 +70,39 @@ png8 <- function(v, w, h, tab, f) {
   writeRaster(r, f, datatype = "INT1U", overwrite = TRUE, gdal = "WORLDFILE=NO")
   ax <- paste0(f, ".aux.xml"); if (file.exists(ax)) file.remove(ax)
 }
+COL_G <- "#d7301f"; COL_C <- "#2166ac"   # GISD30 en rojo, corregido en azul
+uno <- function(hx, a) { v <- col2rgb(hx); data.frame(value = 0:1, red = c(0, v[1]), green = c(0, v[2]), blue = c(0, v[3]), alpha = c(0, a)) }
+FLUJOS <- list()
 for (s in listos) {
   d <- file.path(ASS, pagina(s)); dir.create(d, showWarnings = FALSE)
   meta <- fromJSON(file.path(ENT, s, "meta.json"), simplifyVector = FALSE); w <- meta$w; h <- meta$h
   raw <- function(n) readBin(file.path(ENT, s, "raw", n), "integer", n = w * h, size = 1, signed = FALSE)
-  PM <- raw("0_PM.u8") == 1
-  for (y in ANIOS) {
-    f <- file.path(d, sprintf("cmp_%d.png", y)); if (file.exists(f) && file.mtime(f) > file.mtime(file.path(ENT, s, "meta.json"))) next
-    g <- raw(sprintf("%d_E0.u8", y)) %% 2; p <- raw(sprintf("%d_E4.u8", y)) %% 2
-    v <- ifelse(!PM, 0L, ifelse(g == 1 & p == 1, 1L, ifelse(g == 1, 2L, ifelse(p == 1, 3L, 0L))))   # 1 los dos, 2 solo original, 3 solo corregido
-    png8(v, w, h, COLC, f)
+  for (f in list.files(d, pattern = "^cmp_.*[.]png$", full.names = TRUE)) file.remove(f)   # capas de la version anterior
+  ff <- file.path(ENT, s, "flujos.json")
+  nuevo <- !file.exists(ff) || file.mtime(ff) < file.mtime(file.path(ENT, s, "meta.json"))
+  if (nuevo || !all(file.exists(file.path(d, c(sprintf("gisd_%d.png", ANIOS), sprintf("corr_%d.png", ANIOS)))))) {
+    PM <- raw("0_PM.u8") == 1
+    # superficie real de cada celda (Web Mercator): (lado * cos(lat))^2, por fila
+    L0 <- meta$limites; R0 <- 6378137
+    y1 <- R0 * log(tan(pi / 4 + L0[[2]][[1]] * pi / 360)); y0 <- R0 * log(tan(pi / 4 + L0[[1]][[1]] * pi / 360))
+    rx <- R0 * (L0[[2]][[2]] - L0[[1]][[2]]) * pi / 180 / w; ry <- (y1 - y0) / h
+    lat <- 2 * atan(exp((y1 - (seq_len(h) - 0.5) * ry) / R0)) - pi / 2
+    A <- rep(rx * ry * cos(lat)^2 / 1e6, each = w)
+    KN <- unlist(meta$KN); KN[KN == ""] <- "x"
+    fl <- list()
+    for (y in ANIOS) {
+      g <- raw(sprintf("%d_E0.u8", y)) %% 2 == 1 & PM; p <- raw(sprintf("%d_E4.u8", y)) %% 2 == 1 & PM
+      png8(as.integer(g), w, h, uno(COL_G, 235), file.path(d, sprintf("gisd_%d.png", y)))
+      png8(as.integer(p), w, h, uno(COL_C, 235), file.path(d, sprintf("corr_%d.png", y)))
+      cl <- KN[raw(sprintf("%d_cls.u8", y)) + 1]
+      ambos <- g & p; rm_ <- g & !p; ad <- !g & p
+      por <- function(m) { x <- tapply(A[m], cl[m], sum); if (is.null(x) || !length(x)) list() else as.list(x[!is.na(x)]) }
+      fl[[as.character(y)]] <- list(bb = sum(A[ambos & cl != "od"]), road = sum(A[ambos & cl == "od"]), rem = por(rm_), add = por(ad),
+                                    gisd = sum(A[g]), corr = sum(A[p]))
+    }
+    write_json(fl, ff, auto_unbox = TRUE, digits = NA)
   }
+  FLUJOS[[s]] <- fromJSON(ff, simplifyVector = FALSE)
   gp <- file.path(ENT, paste0(s, ".gpkg"))
   for (pp in PERIODOS) {
     f <- file.path(d, sprintf("tip_%s.png", pp)); if (file.exists(f) && file.mtime(f) > file.mtime(gp)) next
@@ -95,6 +117,8 @@ for (s in listos) {
   }
   cat(s, "capas listas\n")
 }
+
+file.copy(file.path(RPIPE, "scripts", "lib", "reglas_sitio.js"), file.path(ASS, "reglas.js"), overwrite = TRUE)
 
 # ---------- paginas ----------
 fm <- function(title, parent = NULL, nav = NULL, permalink, children = FALSE) paste0("---\n", sprintf('title: "%s"\n', title),
@@ -175,69 +199,85 @@ writeLines(c(fm("Agglomerations", nav = 2, permalink = "/reglas/aglomerados/", c
   "# Agglomerations", "", "Each page has the map (GISD30 against the corrected layer, and the typology of new built-up) and the numbers. Method: [Method](" %s% BASE %s% "/reglas/metodo/).", "",
   cuadro), file.path(COL, "aglomerados.md"), useBytes = TRUE)
 
-# una pagina por aglomerado
+# una pagina por aglomerado: parte 1 construido (mapa con barra, graficos, sankey), parte 2 crecimiento
+NOMBRES <- list(bb = "kept as built-up", od = "road (still built-up, rule 0)", ow = "water or protected area (rule 0)",
+  oc = "farmland, no building (rule 0)", on = "no building nearby (rule 0)", re = "edge discount (rule 1)", rx = "trimmed (rule 3)",
+  fa = "airport (rule 0)", of = "public space, buildings today (rule 0)", rf = "open land filled (rule 2)", x = "other")
+COLORES <- list(gisd = COL_G, corr = COL_C, bb = COL_C, od = "#737373", ow = "#8c510a", oc = "#dfc27d", on = "#e7298a", re = "#b2abd2",
+  rx = "#f08a24", fa = "#6a3d9a", of = "#74c476", rf = "#2a9d8f", x = "#bdbdbd")
+TIPOS <- list(list(k = "inf", t = "infill", c = hex(COLT, 1)), list(k = "ext", t = "extension", c = hex(COLT, 2)),
+  list(k = "sal", t = "leapfrog", c = hex(COLT, 3)), list(k = "amb", t = "built in both years", c = hex(COLT, 4)),
+  list(k = "sac", t = "removed by a rule", c = hex(COLT, 5)))
+CSS <- '<style>
+.rg-bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:6px 0;font-size:14px}
+.rg-btns{display:inline-flex;border:1px solid #ccc;border-radius:6px;overflow:hidden}
+.rg-btns button{border:0;border-left:1px solid #ddd;background:#fff;padding:4px 11px;cursor:pointer;font:inherit}
+.rg-btns button:first-child{border-left:0}.rg-btns button.on{background:#1f4e79;color:#fff}
+.rg-swipe{position:relative;height:620px;border:1px solid #ddd;border-radius:6px;overflow:hidden}
+.rg-swipe .leaflet-container,div#rg-m1{height:100%}
+div#rg-m2{height:600px;border:1px solid #ddd;border-radius:6px}
+.rg-swipe input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:1000;background:transparent;-webkit-appearance:none;appearance:none;pointer-events:none}
+.rg-swipe input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid #333;cursor:ew-resize;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.rg-swipe input[type=range]::-moz-range-thumb{pointer-events:auto;width:30px;height:30px;border-radius:50%;background:#fff;border:2px solid #333;cursor:ew-resize}
+.rg-swipe input[type=range]::-webkit-slider-runnable-track{background:transparent}.rg-swipe input[type=range]::-moz-range-track{background:transparent}
+.rg-linea{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#fff;z-index:999;pointer-events:none;box-shadow:0 0 3px rgba(0,0,0,.5)}
+.rg-et{position:absolute;top:10px;z-index:999;background:rgba(255,255,255,.92);padding:3px 8px;border-radius:5px;font-size:13px;font-weight:600;pointer-events:none}
+.rg-et.izq{left:52px;color:#b2182b}.rg-et.der{right:10px;color:#2166ac}
+.rg-pix{image-rendering:pixelated}
+.rg-ley{font-size:12.5px;color:#555;margin:2px 0 14px}.rg-li{white-space:nowrap;margin-right:10px}
+.rg-li i,.rg-tab i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.rg-tit{font-weight:600;margin:10px 0 2px}.rg-tab{font-size:13px}.rg-tab td,.rg-tab th{padding:2px 8px}
+</style>'
 for (s in listos) {
-  meta <- fromJSON(file.path(ENT, s, "meta.json"), simplifyVector = TRUE); L <- meta$limites
+  meta <- fromJSON(file.path(ENT, s, "meta.json"), simplifyVector = TRUE); L <- meta$limites; FL <- FLUJOS[[s]]
   url <- paste0(BASE, "/assets/reglas/", pagina(s), "/")
+  tipd <- setNames(lapply(PERIODOS, function(pp) { cp <- paste0("tipologia_", pp)
+    list(inf = km(s, cp, 1), ext = km(s, cp, 2), sal = km(s, cp, 3), amb = km(s, cp, 4), sac = km(s, cp, 5)) }), PERIODOS)
+  D <- list(url = url, bounds = list(c(L[1, 1], L[1, 2]), c(L[2, 1], L[2, 2])), anios = ANIOS,
+    gisd = setNames(lapply(ANIOS, function(y) FL[[as.character(y)]]$gisd), ANIOS),
+    corr = setNames(lapply(ANIOS, function(y) FL[[as.character(y)]]$corr), ANIOS),
+    flujos = FL, periodos = PERIODOS, tip = tipd, tipos = TIPOS, colores = COLORES, nombres = NOMBRES,
+    orden_rem = c("ow", "oc", "on", "re", "rx", "x"), orden_add = c("fa", "of", "rf", "x"))
   et <- c("start (GISD30)", "after rule 0", "after rule 1", "after rule 2", "after rule 3")
   pasos <- c("| layer | " %s% paste(ANIOS, collapse = " | ") %s% " |", "|---|" %s% paste(rep("---:", 4), collapse = "|") %s% "|")
   for (j in 1:5) pasos <- c(pasos, sprintf("| %s | %s |", et[j], paste(vapply(ANIOS, function(y) { T <- meta$anios[[as.character(y)]]$T
     tx <- f1(T$cb[j] + T$ob[j]); if (j > 1) tx <- sprintf("%s <small>(+%s / −%s)</small>", tx, f1(T$add[j]), f1(T$rem[j])); tx }, ""), collapse = " | ")))
-  cmp <- c("| | " %s% paste(ANIOS, collapse = " | ") %s% " |", "|---|" %s% paste(rep("---:", 4), collapse = "|") %s% "|",
-    sprintf("| GISD30 | %s |", paste(f1(vapply(ANIOS, function(y) km(s, paste0("gisd30_", y), 1), 0)), collapse = " | ")),
-    sprintf("| corrected | %s |", paste(f1(vapply(ANIOS, function(y) km(s, paste0("construido_", y), 1), 0)), collapse = " | ")),
-    sprintf("| urban extent (corrected) | %s |", paste(f1(vapply(ANIOS, function(y) km(s, paste0("mancha_", y), 1) + km(s, paste0("mancha_", y), 2), 0)), collapse = " | ")))
-  tip <- c("| period | infill | extension | leapfrog | new, total | removed by a rule |", "|---|---:|---:|---:|---:|---:|")
-  for (pp in PERIODOS) { cp <- paste0("tipologia_", pp); a <- km(s, cp, 1); b <- km(s, cp, 2); c <- km(s, cp, 3); n <- a + b + c
-    tip <- c(tip, sprintf("| %s | %s (%s) | %s (%s) | %s (%s) | %s | %s |", sub("_", "–", pp), f1(a), pc(a, n), f1(b), pc(b, n), f1(c), pc(c, n), f1(n), f1(km(s, cp, 5)))) }
-  mapa <- sprintf('
-<div id="mapa" style="height:620px;border:1px solid #ddd;border-radius:6px"></div>
-<div style="margin:8px 0 4px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px">
-  <span><b>Show</b> <select id="capa">%s%s</select></span>
-  <span><b>Transparency</b> <input type="range" id="opac" min="0" max="100" value="20" style="vertical-align:middle"></span>
-  <span id="ley"></span>
-</div>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-(function () {
-  const U = "%s", B = [[%s, %s], [%s, %s]];
-  const LEY = {
-    cmp: [["%s", "built in both"], ["%s", "only in GISD30: removed by the rules"], ["%s", "only corrected: added by the rules"]],
-    tip: [["%s", "infill"], ["%s", "extension"], ["%s", "leapfrog"], ["%s", "built in both years"], ["%s", "removed by a rule"]] };
-  const map = L.map("mapa", { preferCanvas: true });
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    { maxZoom: 19, attribution: "Imagery: Esri, Maxar, Earthstar Geographics" }).addTo(map);
-  map.fitBounds(B);
-  let capa = null;
-  const ver = () => {
-    const v = document.getElementById("capa").value, op = 1 - document.getElementById("opac").value / 100;
-    if (capa) map.removeLayer(capa);
-    capa = L.imageOverlay(U + v + ".png", B, { opacity: op, className: "pix" }).addTo(map);
-    const k = v.startsWith("cmp") ? "cmp" : "tip";
-    document.getElementById("ley").innerHTML = LEY[k].map(([c, t]) => `<span style="white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:${c};border-radius:2px;vertical-align:-1px;margin-right:4px"></i>${t}</span>`).join(" &nbsp; ");
-  };
-  document.getElementById("capa").onchange = ver;
-  document.getElementById("opac").oninput = () => { if (capa) capa.setOpacity(1 - document.getElementById("opac").value / 100); };
-  fetch(U + "limite.geojson").then(r => r.json()).then(g => { const l = L.geoJSON(g, { style: { color: "#fff", weight: 2, dashArray: "6 5", fill: false } }).addTo(map); map.fitBounds(l.getBounds()); });
-  ver();
-})();
-</script>
-<style>.pix { image-rendering: pixelated; }</style>
-',
-    paste(sprintf('<option value="cmp_%d"%s>GISD30 vs corrected, %d</option>', ANIOS, ifelse(ANIOS == 2020, " selected", ""), ANIOS), collapse = ""),
-    paste(sprintf('<option value="tip_%s">New built-up %s: typology</option>', PERIODOS, sub("_", "–", PERIODOS)), collapse = ""),
-    url, L[1, 1], L[1, 2], L[2, 1], L[2, 2],   # limites: [[sur, oeste], [norte, este]]
-    hex(COLC, 1), hex(COLC, 2), hex(COLC, 3), hex(COLT, 1), hex(COLT, 2), hex(COLT, 3), hex(COLT, 4), hex(COLT, 5))
+  fy <- function(k) vapply(ANIOS, function(y) FL[[as.character(y)]][[k]], 0)
+  cmp <- c("| km² | " %s% paste(ANIOS, collapse = " | ") %s% " |", "|---|" %s% paste(rep("---:", 4), collapse = "|") %s% "|",
+    sprintf("| GISD30 | %s |", paste(f1(fy("gisd")), collapse = " | ")),
+    sprintf("| corrected | %s |", paste(f1(fy("corr")), collapse = " | ")),
+    sprintf("| difference | %s |", paste(sprintf("%s%s", ifelse(fy("corr") >= fy("gisd"), "+", "−"), f1(abs(fy("corr") - fy("gisd")))), collapse = " | ")),
+    sprintf("| urban extent of the corrected layer | %s |", paste(f1(vapply(ANIOS, function(y) km(s, paste0("mancha_", y), 1) + km(s, paste0("mancha_", y), 2), 0)), collapse = " | ")))
+  tip <- c("| period | infill | extension | leapfrog | new, total | km² a year | removed by a rule |", "|---|---:|---:|---:|---:|---:|---:|")
+  for (pp in PERIODOS) { x <- tipd[[pp]]; n <- x$inf + x$ext + x$sal; anos <- diff(as.numeric(strsplit(pp, "_")[[1]]))
+    tip <- c(tip, sprintf("| %s | %s (%s) | %s (%s) | %s (%s) | %s | %s | %s |", sub("_", "–", pp), f1(x$inf), pc(x$inf, n), f1(x$ext), pc(x$ext, n),
+                          f1(x$sal), pc(x$sal, n), f1(n), f1(n / anos), f1(x$sac))) }
   writeLines(c(fm(nombres[[s]], parent = "Agglomerations", permalink = sprintf("/reglas/%s/", pagina(s))),
     sprintf("# %s", nombres[[s]]), "",
-    sprintf("GISD30 against the layer corrected by the rules, and the typology of new built-up, inside the final boundary (white dashed line). Method and rule values: [Method](%s/reglas/metodo/).", BASE), "",
-    mapa, "",
-    "## GISD30 and the corrected layer", "", "Built-up in km² inside the final boundary.", "", cmp, "",
-    "## What each rule did", "",
-    "Built-up in km² inside the final boundary after each rule, with what that rule added and removed (from the rules engine, with its own km² per pixel; the table above uses the real area of each cell, so they can differ in the last decimal).", "",
+    sprintf("Everything inside the final boundary (white dashed line). Method and rule values: [Method](%s/reglas/metodo/).", BASE), "",
+    CSS, "",
+    '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">',
+    '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>', "",
+    "## 1 · Built-up: GISD30 and the corrected layer", "",
+    "Drag the white handle: to its left, GISD30 as it comes (red); to its right, the layer corrected by the rules (blue).", "",
+    '<div class="rg-bar"><span><b>Year</b> <span class="rg-btns" id="rg-anios"></span></span><span><b>Transparency</b> <input type="range" id="rg-op1" min="0" max="100" value="15" style="vertical-align:middle"></span></div>',
+    '<div class="rg-swipe"><div id="rg-m1"></div><div class="rg-linea" id="rg-linea"></div><input type="range" id="rg-sw" min="0" max="1" step="0.001" value="0.5" aria-label="Swipe between GISD30 and the corrected layer"><span class="rg-et izq" id="rg-et-izq"></span><span class="rg-et der" id="rg-et-der"></span></div>', "",
+    "### How much built-up", "", '<div id="rg-g1"></div>', "", cmp, "",
+    "### What the rules removed and added", "", "By cause and year: what GISD30 marks as built that the rules took out (below the line), and what they added (above).", "",
+    '<div id="rg-g2"></div>', "",
+    "### From GISD30 to the corrected layer", "", "The year chosen on the map. Hover a band for its numbers.", "",
+    '<div id="rg-sankey"></div>', "",
+    "### Rule by rule", "",
+    "Built-up in km² after each rule, with what that rule added and removed (from the rules engine, with its own km² per pixel, so the last decimal can differ from the tables above).", "",
     pasos, "",
-    "## New built-up by type", "", "km² and share of the new built-up of the period.", "", tip, ""),
+    "## 2 · Growth: what is new, and where", "",
+    "New built-up of each period in the corrected layer, by type: **infill** inside the urban extent of the first year, **extension** in patches that touch it, **leapfrog** in patches that do not.", "",
+    '<div class="rg-bar"><span><b>Period</b> <span class="rg-btns" id="rg-periodos"></span></span><span><b>Transparency</b> <input type="range" id="rg-op2" min="0" max="100" value="10" style="vertical-align:middle"></span></div>',
+    '<div id="rg-m2"></div>', '<div class="rg-ley" id="rg-ley2"></div>', "",
+    "### How much is new, by type", "", '<div id="rg-g3"></div>', "",
+    "### Pace", "", '<div id="rg-g4"></div>', "", tip, "",
+    sprintf("<script>window.RG = %s;</script>", toJSON(D, auto_unbox = TRUE, digits = 6)),
+    sprintf('<script src="%s/assets/reglas/reglas.js"></script>', BASE), ""),
     file.path(COL, sprintf("reglas_%s.md", pagina(s))), useBytes = TRUE)
 }
 cat(sprintf("sitio: %d aglomerados en docs/_reglas/\n", length(listos)))
