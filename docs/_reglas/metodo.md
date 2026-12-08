@@ -101,7 +101,7 @@ The GeoPackage also keeps built-up in both years and built-up of the first year 
 
 ## Results
 
-Built-up in km² inside the final boundary, GISD30 as it comes and corrected by the rules, and the new built-up of 1990–2020 by type (% of the new). 30 of 31 agglomerations so far.
+Built-up in km² inside the final boundary, GISD30 as it comes and corrected by the rules, and the new built-up of 1990–2020 by type (% of the new). All 31 agglomerations.
 
 | agglomeration | GISD30 1990 | corrected 1990 | GISD30 2020 | corrected 2020 | infill 1990–2020 | extension | leapfrog |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -124,6 +124,7 @@ Built-up in km² inside the final boundary, GISD30 as it comes and corrected by 
 | [Jujuy - Palpalá]({{ site.baseurl }}/reglas/jujuy/) | 22.1 | 26.4 | 95.9 | 85.5 | 7.9 (13 %) | 39.7 (67 %) | 11.9 (20 %) |
 | [La Rioja]({{ site.baseurl }}/reglas/la_rioja/) | 21.9 | 24.9 | 62.4 | 65.5 | 6.6 (16 %) | 27.9 (68 %) | 6.5 (16 %) |
 | [Mar del Plata - Batán]({{ site.baseurl }}/reglas/mar_del_plata/) | 114.3 | 120.4 | 177.8 | 179.9 | 15.7 (26 %) | 21.5 (35 %) | 23.4 (39 %) |
+| [Neuquén - Plottier]({{ site.baseurl }}/reglas/neuquen/) | 98.5 | 90.9 | 223.7 | 173.5 | 19.1 (23 %) | 34.3 (41 %) | 31.1 (37 %) |
 | [Posadas]({{ site.baseurl }}/reglas/posadas/) | 27.5 | 38.0 | 87.2 | 92.8 | 10.6 (19 %) | 34.0 (62 %) | 10.5 (19 %) |
 | [Rawson - Trelew]({{ site.baseurl }}/reglas/rawson/) | 104.1 | 31.0 | 167.3 | 52.0 | 4.0 (17 %) | 11.6 (48 %) | 8.4 (35 %) |
 | [Río Cuarto]({{ site.baseurl }}/reglas/rio_cuarto/) | 16.2 | 29.4 | 42.1 | 56.6 | 8.0 (29 %) | 14.7 (53 %) | 4.8 (17 %) |

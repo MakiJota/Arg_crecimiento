@@ -69,6 +69,8 @@ arg <- function(nombre, defecto) {
 }
 SIN_MAPAS <- "--sin-mapas" %in% args
 REHACER <- "--rehacer" %in% args
+# --en-disco: terra trabaja en disco y con menos memoria (aglomerados enormes: Neuquen, 46 M de celdas, se cae sin esto)
+if ("--en-disco" %in% args) terra::terraOptions(todisk = TRUE, memfrac = 0.3)
 BASE <- file.path(RPIPE, "pruebas", "reglas")
 DENS <- file.path(RPIPE, "outputs", "densidad")
 SAL <- file.path(RPIPE, "outputs", "reglas")
