@@ -88,6 +88,10 @@ e6 <- en_buf | azul_entra | gris_fuera
 en_final <- lengths(st_intersects(st_point_on_surface(st_geometry(rad)), final)) > 0
 hu <- en_final & !(e6 | an | va)
 if (any(!en_final & (e6 | an | va))) warning("hay radios de las reglas 6-7 fuera de la capa final")
+# corrida hecha con el paso 35c --densos (v21): vecinos de los radios densos, agregados despues de los 31; se cuentan con
+# los huecos (el paso 8) y se describen aparte
+DD <- if (is.null(f$vecinos_densos_extra)) NA else f$vecinos_densos_extra
+dd <- if (is.null(rad$bahia_extra)) rep(FALSE, nrow(rad)) else rad$bahia_extra %in% TRUE & en_final
 etapa <- list(e6 = e6, e7a = e6 | an, e7b = e6 | an | va, e8 = e6 | an | va | hu)
 disolver <- function(m) st_union(st_make_valid(st_geometry(rad[m, ])))
 lim6 <- disolver(etapa$e6); lim7a <- disolver(etapa$e7a); lim7b <- disolver(etapa$e7b); lim8 <- disolver(etapa$e8)
@@ -365,9 +369,11 @@ md <- c(
   "```",
   sprintf(paste("Rscript Rpipe/scripts/35_limite_final.R --buffer %d --capas --parte-buffer %g --buffer-perc %d --anillo %d",
                 "--densidad %g --corte-provincia --mas-cercano --secuencial --cobertura %g --vecinos-anillo --rellenar-huecos",
-                "--cerrar-huecos%s%s%s%s%s --salida %s"), f$buffer_m, PARTE_BUFFER, f$buffer_perc_m, f$anillo_m, f$densidad_umbral, COBERTURA,
+                "--cerrar-huecos%s%s%s%s%s%s%s --salida %s"), f$buffer_m, PARTE_BUFFER, f$buffer_perc_m, f$anillo_m, f$densidad_umbral, COBERTURA,
           if (CON_PIX) "" else " --sin-pixeles", if (VEC_U) " --vecinos-union" else "", if (UE) " --union-entra" else "", if (!is.na(VB)) sprintf(" --vecinos-buffer %g", VB) else "",
-          if (AIT != f$anillo_m) sprintf(" --anillo-iter %d", AIT) else "", ORIGEN),
+          if (AIT != f$anillo_m) sprintf(" --anillo-iter %d", AIT) else "",
+          if (isTRUE(f$borde_comun > 0)) sprintf(" --borde-comun %g", f$borde_comun) else "",
+          if (isTRUE(as.logical(f$cercano_solo_eph))) " --cercano-solo-eph" else "", ORIGEN),
   "```", "",
   "![Evolucion del limite](metodo/evolucion.png)", "",
   "| paso | radios | personas | km2 |", "|---|---:|---:|---:|",
@@ -488,6 +494,11 @@ md <- c(
                                                  "por una franja tambien entra si al menos el %g%% de su borde toca el resultado; se repite hasta",
                                                  "que no entra ninguno. Se cuentan junto con los huecos."), BORDE, 100 * BORDE),
           nr(hu), np(hu), length(unique(grupos))), "",
+  if (!is.na(DD)) c(sprintf(paste("**Vecinos de los radios densos (paso 35c, `%s`).** Despues de terminar los 31 aglomerados, todo radio",
+                                  "del resultado con mas de %g hab/km2 suma a sus vecinos de primer grado, una sola vez y sin el corte del",
+                                  "aglomerado mas cercano (no entra nada que ya este en otro aglomerado, de otra provincia o con la mitad",
+                                  "de su area en otro perimetro EPH). En este aglomerado: %s radios (%s personas), contados arriba con los",
+                                  "huecos."), ORIGEN, DD, nr(dd), np(dd)), "") else NULL,
   if (length(paneles)) c("![Paso 8](metodo/paso8_huecos.png)", "") else NULL,
 
   "## 9 · Limite final",
@@ -580,6 +591,11 @@ if ("--sitio" %in% args) {
                   "cuente el hueco entre dos pedazos que se tocan en una esquina). Las islas quedan como estan.%s"), CERRAR,
             if (is.na(BORDE)) "" else sprintf(paste(" Tambien entran las **bahias**: radios con al menos el %g%% de su borde contra",
                                                    "el resultado, aunque una franja los abra al exterior."), 100 * BORDE)),
+    if (!is.na(DD)) sprintf(paste("8b. **Vecinos de los radios densos** (paso 35c, despues de los 31 aglomerados). Todo radio del",
+                                  "resultado con mas de %g hab/km2 suma a sus vecinos de primer grado, una sola vez y sin el corte del",
+                                  "aglomerado mas cercano; no entra nada que ya este en otro aglomerado, de otra provincia o con la",
+                                  "mitad de su area en otro perimetro EPH. Ningun radio cambia de aglomerado. Cierra muescas como la de",
+                                  "Arroyo Seco en Gran Rosario."), DD) else NULL,
     "9. **Limite final.** La disolucion de todos los radios que entraron.", "",
     "## Parametros de la corrida", "",
     "| parametro | valor |", "|---|---:|",
@@ -594,6 +610,10 @@ if ("--sitio" %in% args) {
     sprintf("| densidad urbana | mas de %g hab/km2 |", f$densidad_umbral),
     sprintf("| cierre antes de rellenar huecos | %g m |", CERRAR),
     if (!is.na(BORDE)) sprintf("| bahias: parte del borde del radio que toca el resultado | al menos %g%% |", 100 * BORDE) else NULL, "",
+    "## Descarga", "",
+    sprintf(paste("[limites_finales_%s.gpkg]({{ site.baseurl }}/assets/limite/limites_finales_%s.gpkg): GeoPackage con una capa por",
+                  "aglomerado (el poligono del limite final, EPSG:4326). La lista de radios de cada aglomerado esta en su pagina."),
+            ORIGEN, ORIGEN), "",
     "## Aglomerados", "",
     sprintf(paste("Los %d aglomerados tienen su pagina paso a paso, en la seccion **Aglomerados** del menu. Totales:",
                   "%s radios, %s personas, %s km2."), nrow(rr), fmt(sum(rr$radios_final)), fmt(sum(rr$personas_final)),
@@ -602,6 +622,12 @@ if ("--sitio" %in% args) {
     sprintf("| [%s]({{ site.baseurl }}/extension/limite_final_metodo_%s/) | %s | %s | %s |", rr$nombre, rr$slug,
             fmt(rr$radios_final), fmt(rr$personas_final), fmt(rr$km2_final, 1)), "",
     "Radios del censo 2022 (INDEC). Calles: Overture Maps. Suelo urbano: MapBiomas Argentina.")
+  # el GeoPackage del paso 37 para descargar desde la pagina Metodo
+  gpk <- file.path(ORIG, "limites_finales.gpkg")
+  if (file.exists(gpk)) {
+    dir.create(file.path(DOCS, "assets", "limite"), showWarnings = FALSE)
+    file.copy(gpk, file.path(DOCS, "assets", "limite", sprintf("limites_finales_%s.gpkg", ORIGEN)), overwrite = TRUE)
+  }
   writeLines(enc2utf8(metodo), file.path(DCOL, "metodo.md"), useBytes = TRUE)
   # pagina "Aglomerados": encabezado del menu con un hijo por aglomerado
   ag_pag <- c("---", 'title: "Aglomerados"', "nav_order: 2", "has_children: true",

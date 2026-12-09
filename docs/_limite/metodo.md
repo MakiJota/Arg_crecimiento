@@ -6,7 +6,7 @@ permalink: /extension/limite_final_metodo/
 
 # Limite final: metodo
 
-Corrida `limite_final_v18` (paso 35 del pipeline). Exploratorio: ningun numero es cifra del proyecto. Cada aglomerado tiene su pagina paso a paso, con un mapa por geoproceso.
+Corrida `limite_final_v21` (paso 35 del pipeline). Exploratorio: ningun numero es cifra del proyecto. Cada aglomerado tiene su pagina paso a paso, con un mapa por geoproceso.
 
 1. TOC
 {:toc}
@@ -27,6 +27,7 @@ Es funcional en el sentido de la red: la percolacion de calles sigue la continui
 6. **Radios censales completos.** Entran los radios con al menos 90% de su area en el buffer; **todos los grises**, esten o no en el buffer; y los azules con mas de 5% en el buffer. Gris: radios con al menos 10% de su area, o con suelo urbano, dentro de la union; azul: sus vecinos de primer grado.
 7. **Anillos urbanos iterativos.** En los 5 km siguientes al buffer entran los radios de mas de 100 hab/km2 y sus vecinos tambien densos; alrededor de cada radio agregado se abre otro anillo de 5 km, hasta que no aparecen nuevos. Al final, los vecinos de primer grado de los radios agregados entran sin mirar su densidad, una sola vez.
 8. **Relleno de huecos.** Los radios encerrados por el resultado entran (con un cierre de 50 m, para que cuente el hueco entre dos pedazos que se tocan en una esquina). Las islas quedan como estan. Tambien entran las **bahias**: radios con al menos el 90% de su borde contra el resultado, aunque una franja los abra al exterior.
+8b. **Vecinos de los radios densos** (paso 35c, despues de los 31 aglomerados). Todo radio del resultado con mas de 1000 hab/km2 suma a sus vecinos de primer grado, una sola vez y sin el corte del aglomerado mas cercano; no entra nada que ya este en otro aglomerado, de otra provincia o con la mitad de su area en otro perimetro EPH. Ningun radio cambia de aglomerado. Cierra muescas como la de Arroyo Seco en Gran Rosario.
 9. **Limite final.** La disolucion de todos los radios que entraron.
 
 ## Parametros de la corrida
@@ -45,9 +46,13 @@ Es funcional en el sentido de la red: la percolacion de calles sigue la continui
 | cierre antes de rellenar huecos | 50 m |
 | bahias: parte del borde del radio que toca el resultado | al menos 90% |
 
+## Descarga
+
+[limites_finales_limite_final_v21.gpkg]({{ site.baseurl }}/assets/limite/limites_finales_limite_final_v21.gpkg): GeoPackage con una capa por aglomerado (el poligono del limite final, EPSG:4326). La lista de radios de cada aglomerado esta en su pagina.
+
 ## Aglomerados
 
-Los 31 aglomerados tienen su pagina paso a paso, en la seccion **Aglomerados** del menu. Totales: 38,328 radios, 31,779,693 personas, 119,668 km2.
+Los 31 aglomerados tienen su pagina paso a paso, en la seccion **Aglomerados** del menu. Totales: 38,344 radios, 31,787,592 personas, 125,225 km2.
 
 | aglomerado | radios | personas | km2 |
 |---|---:|---:|---:|
@@ -56,26 +61,26 @@ Los 31 aglomerados tienen su pagina paso a paso, en la seccion **Aglomerados** d
 | [Concordia]({{ site.baseurl }}/extension/limite_final_metodo_concordia/) | 240 | 188,080 | 525.1 |
 | [Corrientes]({{ site.baseurl }}/extension/limite_final_metodo_corrientes/) | 477 | 442,238 | 701.4 |
 | [Formosa]({{ site.baseurl }}/extension/limite_final_metodo_formosa/) | 337 | 263,454 | 2,670.3 |
-| [Gran Buenos Aires]({{ site.baseurl }}/extension/limite_final_metodo_gran_buenos_aires/) | 16,717 | 15,413,775 | 9,872.2 |
+| [Gran Buenos Aires]({{ site.baseurl }}/extension/limite_final_metodo_gran_buenos_aires/) | 16,719 | 15,414,001 | 9,920.4 |
 | [Gran Catamarca]({{ site.baseurl }}/extension/limite_final_metodo_gran_catamarca/) | 286 | 242,921 | 2,028.7 |
-| [Gran Córdoba]({{ site.baseurl }}/extension/limite_final_metodo_gran_cordoba/) | 3,073 | 2,094,461 | 6,112.9 |
+| [Gran Córdoba]({{ site.baseurl }}/extension/limite_final_metodo_gran_cordoba/) | 3,074 | 2,094,655 | 6,185.5 |
 | [Gran La Plata]({{ site.baseurl }}/extension/limite_final_metodo_gran_la_plata/) | 1,271 | 926,306 | 1,834.4 |
-| [Gran Mendoza]({{ site.baseurl }}/extension/limite_final_metodo_gran_mendoza/) | 1,693 | 1,496,589 | 5,838.5 |
+| [Gran Mendoza]({{ site.baseurl }}/extension/limite_final_metodo_gran_mendoza/) | 1,694 | 1,497,156 | 6,723.0 |
 | [Gran Paraná]({{ site.baseurl }}/extension/limite_final_metodo_gran_parana/) | 558 | 309,281 | 797.5 |
 | [Gran Resistencia]({{ site.baseurl }}/extension/limite_final_metodo_gran_resistencia/) | 565 | 433,352 | 1,493.5 |
-| [Gran Rosario]({{ site.baseurl }}/extension/limite_final_metodo_gran_rosario/) | 2,194 | 1,501,497 | 2,600.7 |
+| [Gran Rosario]({{ site.baseurl }}/extension/limite_final_metodo_gran_rosario/) | 2,195 | 1,501,895 | 2,617.2 |
 | [Gran San Juan]({{ site.baseurl }}/extension/limite_final_metodo_gran_san_juan/) | 747 | 718,277 | 9,862.8 |
-| [Gran Santa Fe]({{ site.baseurl }}/extension/limite_final_metodo_gran_santa_fe/) | 977 | 682,331 | 5,200.5 |
-| [Gran Tucumán - Tafí Viejo]({{ site.baseurl }}/extension/limite_final_metodo_gran_tucuman__tafi_viejo/) | 1,590 | 1,361,400 | 3,596.8 |
-| [Jujuy - Palpalá]({{ site.baseurl }}/extension/limite_final_metodo_jujuy__palpala/) | 538 | 493,622 | 2,487.2 |
+| [Gran Santa Fe]({{ site.baseurl }}/extension/limite_final_metodo_gran_santa_fe/) | 980 | 685,195 | 6,349.4 |
+| [Gran Tucumán - Tafí Viejo]({{ site.baseurl }}/extension/limite_final_metodo_gran_tucuman__tafi_viejo/) | 1,591 | 1,362,329 | 3,597.1 |
+| [Jujuy - Palpalá]({{ site.baseurl }}/extension/limite_final_metodo_jujuy__palpala/) | 542 | 495,402 | 2,664.1 |
 | [La Rioja]({{ site.baseurl }}/extension/limite_final_metodo_la_rioja/) | 271 | 215,561 | 11,866.3 |
 | [Mar del Plata - Batán]({{ site.baseurl }}/extension/limite_final_metodo_mar_del_plata__batan/) | 1,251 | 715,037 | 2,095.4 |
-| [Neuquén - Plottier]({{ site.baseurl }}/extension/limite_final_metodo_neuquen__plottier/) | 839 | 604,726 | 16,928.0 |
+| [Neuquén - Plottier]({{ site.baseurl }}/extension/limite_final_metodo_neuquen__plottier/) | 840 | 605,320 | 16,950.7 |
 | [Posadas]({{ site.baseurl }}/extension/limite_final_metodo_posadas/) | 561 | 409,475 | 994.3 |
-| [Rawson - Trelew]({{ site.baseurl }}/extension/limite_final_metodo_rawson__trelew/) | 251 | 156,153 | 6,827.1 |
+| [Rawson - Trelew]({{ site.baseurl }}/extension/limite_final_metodo_rawson__trelew/) | 252 | 156,160 | 9,930.7 |
 | [Río Cuarto]({{ site.baseurl }}/extension/limite_final_metodo_rio_cuarto/) | 375 | 197,219 | 1,660.9 |
 | [Río Gallegos]({{ site.baseurl }}/extension/limite_final_metodo_rio_gallegos/) | 164 | 115,606 | 5,012.3 |
-| [Salta]({{ site.baseurl }}/extension/limite_final_metodo_salta/) | 808 | 763,839 | 2,592.0 |
+| [Salta]({{ site.baseurl }}/extension/limite_final_metodo_salta/) | 809 | 764,179 | 2,674.7 |
 | [San Luis - El Chorrillo]({{ site.baseurl }}/extension/limite_final_metodo_san_luis__el_chorrillo/) | 335 | 257,299 | 1,992.2 |
 | [San Nicolás - Villa Constitución]({{ site.baseurl }}/extension/limite_final_metodo_san_nicolas__villa_constitucion/) | 339 | 264,947 | 1,413.1 |
 | [Santa Rosa - Toay]({{ site.baseurl }}/extension/limite_final_metodo_santa_rosa__toay/) | 231 | 133,861 | 1,752.5 |
