@@ -24,7 +24,7 @@
 #   escenas.csv             escenas usadas por anio: id, fecha, plataforma, tier, nubes.
 #
 # Uso: Rscript Rpipe/scripts/02_landsat_bbox.R [--slug tucuman]
-#        [--bbox lat0,lon0,lat1,lon1] [--anios 1990,2000,2010,2020]
+#        [--bbox lat0,lon0,lat1,lon1] [--anios 1990,2000,2010,2020] [--carpeta outputs/landsat_visor] [--por-tesela]
 # Sin argumentos hace San Miguel de Tucuman (-27.2052,-65.8582 : -26.549,-64.7727).
 
 # PostGIS deja PROJ_LIB y GDAL_DATA apuntando a su propia copia, vieja: con eso
@@ -45,7 +45,7 @@ PLATAFORMAS <- list("1990" = "landsat-5", "2000" = c("landsat-5", "landsat-7"),
                     "2010" = "landsat-5", "2020" = "landsat-8")
 VENTANA_RESERVA <- c("1990" = 24)  # meses a cada lado, solo si el anio vuelve vacio
 RES <- 0.00026949                  # la grilla de GISD30 (~30 m)
-MAX_ESCENAS <- 8
+MAX_ESCENAS <- 8   # por tesela WRS (path/row) con --por-tesela; sin el, en total, como antes
 # nombre de la banda en Planetary Computer -> nombre en la salida
 BANDAS <- c(blue = "blue", green = "green", red = "red",
             nir08 = "nir", swir16 = "swir1", swir22 = "swir2")
@@ -77,15 +77,33 @@ ANIOS <- lista(arg("--anios", "1990,2000,2010,2020"))
 
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 RPIPE <- normalizePath(file.path(dirname(script), ".."), winslash = "/")
-SAL <- file.path(RPIPE, "outputs", "landsat", SLUG)
+# --carpeta: otra carpeta de salida (p. ej. outputs/landsat_visor), para no pisar los compuestos de outputs/landsat
+SAL <- file.path(RPIPE, arg("--carpeta", file.path("outputs", "landsat")), SLUG)
+# --por-tesela (2026-12-10): un recuadro que cae en dos o mas teselas Landsat (path/row) se quedaba con las 8 escenas
+# de la que mas cubre y la otra parte sin dato (Neuquen, Comodoro, Ushuaia). Con esta opcion se toman escenas que
+# cubran al menos 2 % del recuadro y hasta POR_TESELA por tesela, en el mismo orden (Tier 1, nubes, mitad de anio).
+POR_TESELA <- if ("--por-tesela" %in% commandArgs(trailingOnly = TRUE)) 3L else NA
 GPKG <- file.path(SAL, sprintf("landsat_%s.gpkg", SLUG))
 
 setGDALconfig(c("GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR", "GDAL_HTTP_MAX_RETRY=4",
                 "GDAL_HTTP_RETRY_DELAY=3", "CPL_VSIL_CURL_ALLOWED_EXTENSIONS=.TIF,.tif"))
 
 
+# El token SAS vence a hora fija (msft:expiry) y a veces llega con pocos minutos de vida; ademas, si la maquina se
+# suspende, vence en el medio. TK() devuelve uno con al menos 10 minutos por delante (lo pide de nuevo si no).
+.tk <- new.env(); .tk$v <- NULL; .tk$exp <- as.POSIXct("1970-01-01", tz = "UTC")
 token <- function() {
-  request(SAS) |> req_retry(max_tries = 4) |> req_perform() |> resp_body_json() |> _$token
+  r <- request(SAS) |> req_retry(max_tries = 4) |> req_perform() |> resp_body_json()
+  .tk$v <- r$token; .tk$exp <- as.POSIXct(sub("Z$", "", r[["msft:expiry"]]), format = "%Y-%m-%dT%H:%M:%S", tz = "UTC")
+  r$token
+}
+TK <- function() {
+  if (is.null(.tk$v) || difftime(.tk$exp, Sys.time(), units = "mins") < 10) {
+    token()
+    # si el servidor devuelve el mismo token casi vencido, esperar a que lo cambie
+    k <- 0; while (difftime(.tk$exp, Sys.time(), units = "mins") < 2 && k < 20) { Sys.sleep(30); token(); k <- k + 1 }
+  }
+  .tk$v
 }
 
 
@@ -123,8 +141,9 @@ buscar_ventana <- function(anio, d0, d1) {
     vapply(fs, function(f)
       as.numeric(st_area(st_intersection(poligono(f$geometry), caja)) / st_area(caja)), 0)
   })
-  fs <- fs[cob >= 0.3]
-  cob <- cob[cob >= 0.3]
+  minimo <- if (is.na(POR_TESELA)) 0.3 else 0.02
+  fs <- fs[cob >= minimo]
+  cob <- cob[cob >= minimo]
   t1 <- vapply(fs, tier, "") == "T1"
   if (sum(t1) >= 3) { fs <- fs[t1]; cob <- cob[t1] }
   centro <- as.Date(sprintf("%s-07-01", anio))
@@ -133,6 +152,11 @@ buscar_ventana <- function(anio, d0, d1) {
   orden <- order(vapply(fs, tier, "") != "T1", -round(cob, 1), nubes, dist)
   fs <- fs[orden]
   for (i in seq_along(fs)) fs[[i]]$cob <- cob[orden][i]
+  if (!is.na(POR_TESELA)) {
+    pr <- vapply(fs, function(f) paste(f$properties[["landsat:wrs_path"]], f$properties[["landsat:wrs_row"]]), "")
+    fs <- fs[ave(seq_along(pr), pr, FUN = seq_along) <= POR_TESELA]
+    return(fs)
+  }
   head(fs, MAX_ESCENAS)
 }
 
@@ -156,16 +180,20 @@ leer <- function(href, tk, plantilla, metodo) {
   NAflag(s) <- 0
   e <- project(ext(plantilla), "EPSG:4326", crs(s))
   s <- crop(s, extend(e, 60))
-  project(s, plantilla, method = metodo)
+  # a disco: con varias teselas son 15+ escenas x 6 bandas sobre marcos grandes, y en memoria no entra (std::bad_alloc)
+  project(s, plantilla, method = metodo, filename = tempfile(fileext = ".tif"), datatype = "FLT4S")
 }
 
 
 compuesto <- function(anio, plantilla) {
   b <- buscar(anio)
-  tk <- token()
+  tk <- TK()
   pilas <- setNames(vector("list", length(BANDAS)), BANDAS)
   usadas <- list()
-  for (f in b$fs) {
+  for (f in b$fs) for (intento in 1:2) {
+    # token con margen antes de cada escena (antes se pedia uno por anio y, vencido, todas las escenas siguientes
+    # fallaban como "file does not exist"); si la escena falla igual, se reintenta una vez con token nuevo
+    tk <- if (intento == 1) TK() else token()
     a <- f$assets
     r <- tryCatch({
       qa <- leer(a$qa_pixel$href, tk, plantilla, "near")
@@ -176,11 +204,13 @@ compuesto <- function(anio, plantilla) {
         cat(sprintf("    sin pixeles limpios: %s\n", f$id))
         NULL
       } else {
+        nuevas <- list()   # las bandas de la escena se suman a las pilas solo si se leyeron todas
         for (k in names(BANDAS)) {
+          tk <- TK()
           v <- leer(a[[k]]$href, tk, plantilla, "bilinear") * 0.0000275 - 0.2
           v <- mask(v, ok, maskvalues = 0)
-          v[v <= -0.19] <- NA
-          pilas[[BANDAS[[k]]]] <- c(pilas[[BANDAS[[k]]]], list(v))
+          v <- classify(v, cbind(-Inf, -0.19, NA), right = TRUE, filename = tempfile(fileext = ".tif"), datatype = "FLT4S")
+          nuevas[[BANDAS[[k]]]] <- v
         }
         data.frame(anio = anio, escena = f$id, fecha = substr(f$properties$datetime, 1, 10),
                    plataforma = f$properties$platform, tier = tier(f),
@@ -188,16 +218,19 @@ compuesto <- function(anio, plantilla) {
                    limpio = round(frac, 3), ventana_meses = b$meses)
       }
     }, error = function(e) {   # una escena que no se puede leer no frena el resto
-      cat(sprintf("    salteada %s: %s\n", f$id, conditionMessage(e)))
-      NULL
+      cat(sprintf("    %s %s: %s\n", if (intento == 1) "reintento" else "salteada", f$id, substr(conditionMessage(e), 1, 120)))
+      if (intento == 1) "reintentar" else NULL
     })
+    if (identical(r, "reintentar")) next
     if (!is.null(r)) {
+      for (k in names(nuevas)) pilas[[k]] <- c(pilas[[k]], list(nuevas[[k]]))
       usadas[[length(usadas) + 1]] <- r
       cat(sprintf("    %s  %s  %4.1f %% nubes  %3.0f %% limpio\n", r$fecha, r$escena, r$nubes, 100 * r$limpio))
     }
+    break
   }
   if (!length(usadas)) return(NULL)
-  med <- rast(lapply(pilas, function(p) median(rast(p), na.rm = TRUE)))
+  med <- rast(lapply(pilas, function(p) app(rast(p), median, na.rm = TRUE, filename = tempfile(fileext = ".tif"))))
   names(med) <- BANDAS
   list(med = med, escenas = do.call(rbind, usadas))
 }

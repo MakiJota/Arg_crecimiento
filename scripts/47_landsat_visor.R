@@ -8,6 +8,8 @@
 # (y de indice_paso42.json, si esta). Solo cambia ese campo: el resto del indice queda como estaba.
 #
 # ENTRADAS  docs/visor/<datos>/indice.json (15); outputs/landsat/<slug>/landsat_<anio>.tif (02)
+#           Sin compuesto propio usa el de <aglomerado>_v18 (limites v21 que cambiaron: el marco nuevo fuera del
+#           compuesto queda gris hasta bajar su compuesto con el 02).
 # SALIDAS   docs/visor/<datos>/<slug>/landsat_<anio>.jpg; campo landsat de los indices
 #
 # Uso: Rscript Rpipe/scripts/47_landsat_visor.R [--datos datos_v18] [--ciudades salta_v18,jujuy_v18] [--rehacer]
@@ -52,7 +54,13 @@ for (c in indice$ciudades) {
   dir <- file.path(DATOS, s)
   anios <- integer(0)
   for (a in ANIOS) {
-    f <- file.path(LANDSAT, s, sprintf("landsat_%d.tif", a))
+    # primero el compuesto armado para el marco del visor (02 --carpeta outputs/landsat_visor --por-tesela), que cubre
+    # todo el marco; si no esta, el del 02 de siempre (recuadro de cajas.md, mas chico que el marco)
+    f <- file.path(dirname(LANDSAT), "landsat_visor", s, sprintf("landsat_%d.tif", a))
+    if (!file.exists(f)) f <- file.path(LANDSAT, s, sprintf("landsat_%d.tif", a))
+    # sin compuesto propio (p. ej. un limite v21 nuevo), el de v18 del mismo aglomerado; lo que el marco nuevo tenga
+    # fuera de ese compuesto queda gris. Cuando el 02 baje el compuesto propio, este pasa a mandar (--rehacer).
+    if (!file.exists(f)) f <- file.path(LANDSAT, sub("_v[0-9]+$", "_v18", s), sprintf("landsat_%d.tif", a))
     jpg <- file.path(dir, sprintf("landsat_%d.jpg", a))
     if (!file.exists(f)) next
     if (!file.exists(jpg) || "--rehacer" %in% args || file.mtime(jpg) < file.mtime(f)) {

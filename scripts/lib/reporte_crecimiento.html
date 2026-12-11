@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Built-up and growth</title>
+<!-- plantilla del paso 49 (scripts/49_reporte_crecimiento.R); los datos van en datos.js -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--bg:#fff;--tx:#1f2328;--tx2:#57606a;--ln:#d0d7de;--sf:#f6f8fa;--ac:#1f4e79}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1060px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:21px;margin:38px 0 6px;padding-top:12px;border-top:1px solid var(--ln)}
+h3{font-size:16px;margin:24px 0 4px}
+.sub{color:var(--tx2);margin:0 0 10px}.nota{color:var(--tx2);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0}
+.tile{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:10px 12px}
+.tile b{display:block;font-size:22px}.tile span{color:var(--tx2);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0;font-size:14px}
+.btns{display:inline-flex;border:1px solid #c9d1d9;border-radius:6px;overflow:hidden}
+.btns button{border:0;border-left:1px solid #d0d7de;background:#fff;padding:4px 11px;cursor:pointer;font:inherit;color:var(--tx)}
+.btns button:first-child{border-left:0}.btns button.on{background:var(--ac);color:#fff}
+select{font:inherit;padding:4px 8px;border-radius:6px;border:1px solid #c9d1d9;max-width:100%}
+.swipe{position:relative;height:560px;border:1px solid var(--ln);border-radius:6px;overflow:hidden}
+#m1,#m2{height:100%}#m2w{height:540px;border:1px solid var(--ln);border-radius:6px;overflow:hidden}
+.swipe input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:1000;background:transparent;-webkit-appearance:none;appearance:none;pointer-events:none}
+.swipe input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid #333;cursor:ew-resize;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.swipe input[type=range]::-moz-range-thumb{pointer-events:auto;width:30px;height:30px;border-radius:50%;background:#fff;border:2px solid #333;cursor:ew-resize}
+.swipe input[type=range]::-webkit-slider-runnable-track{background:transparent}.swipe input[type=range]::-moz-range-track{background:transparent}
+.linea{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#fff;z-index:999;pointer-events:none;box-shadow:0 0 3px rgba(0,0,0,.5)}
+.et{position:absolute;top:10px;z-index:999;background:rgba(255,255,255,.93);padding:3px 8px;border-radius:5px;font-size:13px;font-weight:600;pointer-events:none}
+.et.izq{left:52px;color:#b2182b}.et.der{right:10px;color:#2166ac}
+.pix{image-rendering:pixelated}
+.ley{font-size:12.5px;color:var(--tx2);margin:2px 0 12px}.li{white-space:nowrap;margin-right:12px}
+.li i,.tab i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.tw{overflow-x:auto}
+table.tab{border-collapse:collapse;font-size:13px;margin:6px 0}
+.tab td,.tab th{padding:3px 8px;border-bottom:1px solid #eaeef2;text-align:right;white-space:nowrap}
+.tab td:first-child,.tab th:first-child{text-align:left}.tab th{font-weight:600;background:var(--sf)}
+.tab tr.clic{cursor:pointer}.tab tr.clic:hover td{background:#eef4fb}
+.tit{font-weight:600;margin:10px 0 2px}
+svg text{font:12px system-ui,sans-serif}
+.g{width:100%;overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Built-up and growth, 31 agglomerations</h1>
+<p class="sub">GISD30 corrected by the rules · run <code>{{CORRIDA}}</code> · <span id="gen"></span></p>
+<div id="cab"></div>
+
+<h2>1 · All agglomerations together</h2>
+<div class="tiles" id="tiles"></div>
+
+<h3>Built-up per year, GISD30 and corrected</h3>
+<div class="g" id="t-g1"></div>
+
+<h3>From GISD30 to the corrected layer</h3>
+<p class="nota">Sum of the 31. What GISD30 marks as built that the rules keep, remove (by cause) and add. Hover a band for its numbers.</p>
+<div class="bar"><span><b>Year</b> <span class="btns" id="t-anios"></span></span></div>
+<div class="g" id="t-sankey"></div>
+
+<h3>What is new, by type and decade</h3>
+<p class="nota">New built-up in the corrected layer: <b>infill</b> inside the urban extent of the first year, <b>extension</b> in patches touching it, <b>leapfrog</b> in patches that do not.</p>
+<div class="g" id="t-g3"></div>
+<div class="g" id="t-g4"></div>
+
+<h3>Each agglomeration: built-up 2020 and what was added since 1990</h3>
+<div class="bar"><span><b>Show</b> <span class="btns" id="t-modo"></span></span><span><b>Period</b> <span class="btns" id="t-per"></span></span></div>
+<div class="g" id="t-aglos"></div>
+<h3>The numbers</h3>
+<p class="nota">km² inside the final boundary. Click a row to open that agglomeration below.</p>
+<div class="tw" id="t-tabla"></div>
+
+<h2 id="ag">2 · One agglomeration</h2>
+<div class="bar"><select id="sel" aria-label="Agglomeration"></select><span class="nota" id="a-lim"></span></div>
+
+<h3>Built-up: GISD30 and the corrected layer</h3>
+<p class="nota">Drag the white handle: left, GISD30 as it comes (red); right, corrected by the rules (blue). Dashed white line: the final boundary.</p>
+<div class="bar"><span><b>Year</b> <span class="btns" id="a-anios"></span></span><span><b>Transparency</b> <input type="range" id="op1" min="0" max="100" value="15" style="vertical-align:middle"></span></div>
+<div class="swipe"><div id="m1"></div><div class="linea" id="linea"></div><input type="range" id="sw" min="0" max="1" step="0.001" value="0.5" aria-label="Swipe between GISD30 and corrected"><span class="et izq" id="et-izq"></span><span class="et der" id="et-der"></span></div>
+
+<h3>How much built-up</h3>
+<div class="g" id="a-g1"></div>
+<div class="tw" id="a-cmp"></div>
+<h3>What the rules removed and added</h3>
+<div class="g" id="a-g2"></div>
+<h3>From GISD30 to the corrected layer</h3>
+<p class="nota">The year chosen on the map.</p>
+<div class="g" id="a-sankey"></div>
+
+<h3>Growth: what is new, and where</h3>
+<div class="bar"><span><b>Period</b> <span class="btns" id="a-per"></span></span><span><b>Transparency</b> <input type="range" id="op2" min="0" max="100" value="10" style="vertical-align:middle"></span></div>
+<div id="m2w"><div id="m2"></div></div>
+<div class="ley" id="ley2"></div>
+<div class="g" id="a-g3"></div>
+<div class="g" id="a-g4"></div>
+<div class="tw" id="a-tip"></div>
+<h3>Rule by rule</h3>
+<p class="nota">Built-up in km² after each rule, with what that rule added and removed (from the rules engine, with its own km² per pixel, so the last decimal can differ from the tables above).</p>
+<div class="tw" id="a-pasos"></div>
+
+<h2>How this was made</h2>
+<p class="nota">Generated by <code>Rpipe/scripts/49_reporte_crecimiento.R</code> from the files of steps 43 and 44 (<code>meta.json</code>, <code>raw/*.u8</code>, <code>resumen.csv</code>) of this run. No number is typed by hand. Areas are the real ground area of each 30 m cell. Overture (buildings, roads, land use) shows today and is used to correct every year. Exploratory results.</p>
+</main>
+<script src="datos.js"></script>
+<script src="reporte.js"></script>
+</body>
+</html>

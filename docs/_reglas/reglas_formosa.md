@@ -47,9 +47,9 @@ Drag the white handle: to its left, GISD30 as it comes (red); to its right, the 
 | km² | 1990 | 2000 | 2010 | 2020 |
 |---|---:|---:|---:|---:|
 | GISD30 | 26.7 | 35.0 | 44.0 | 59.6 |
-| corrected | 27.5 | 35.8 | 41.7 | 56.2 |
-| difference | +0.8 | +0.7 | −2.4 | −3.4 |
-| urban extent of the corrected layer | 33.5 | 43.2 | 51.5 | 68.9 |
+| corrected | 30.3 | 40.0 | 47.0 | 63.7 |
+| difference | +3.6 | +5.0 | +3.0 | +4.1 |
+| urban extent of the corrected layer | 34.5 | 44.7 | 55.1 | 75.9 |
 
 ### What the rules removed and added
 
@@ -70,10 +70,10 @@ Built-up in km² after each rule, with what that rule added and removed (from th
 | layer | 1990 | 2000 | 2010 | 2020 |
 |---|---:|---:|---:|---:|
 | start (GISD30) | 26.5 | 34.9 | 43.9 | 59.3 |
-| after rule 0 | 25.5 <small>(+0.8 / −1.8)</small> | 32.9 <small>(+0.8 / −2.8)</small> | 39.3 <small>(+0.7 / −5.3)</small> | 51.5 <small>(+1.6 / −9.4)</small> |
-| after rule 1 | 25.5 <small>(+0.0 / −0.0)</small> | 32.9 <small>(+0.0 / −0.0)</small> | 39.3 <small>(+0.0 / −0.0)</small> | 51.5 <small>(+0.0 / −0.0)</small> |
-| after rule 2 | 27.6 <small>(+2.1 / −0.0)</small> | 35.7 <small>(+2.9 / −0.0)</small> | 41.9 <small>(+2.6 / −0.0)</small> | 56.5 <small>(+5.0 / −0.0)</small> |
-| after rule 3 | 27.4 <small>(+0.0 / −0.3)</small> | 35.6 <small>(+0.0 / −0.1)</small> | 41.5 <small>(+0.0 / −0.4)</small> | 56.0 <small>(+0.0 / −0.5)</small> |
+| after rule 0 | 26.8 <small>(+0.8 / −0.5)</small> | 34.8 <small>(+0.8 / −0.9)</small> | 42.6 <small>(+0.7 / −2.0)</small> | 57.5 <small>(+1.6 / −3.4)</small> |
+| after rule 1 | 26.8 <small>(+0.0 / −0.0)</small> | 34.8 <small>(+0.0 / −0.0)</small> | 42.6 <small>(+0.0 / −0.0)</small> | 57.5 <small>(+0.0 / −0.0)</small> |
+| after rule 2 | 29.2 <small>(+2.4 / −0.0)</small> | 38.0 <small>(+3.2 / −0.0)</small> | 45.9 <small>(+3.3 / −0.0)</small> | 63.8 <small>(+6.2 / −0.0)</small> |
+| after rule 3 | 30.2 <small>(+0.0 / −0.2)</small> | 39.8 <small>(+0.0 / −0.2)</small> | 46.8 <small>(+0.0 / −0.5)</small> | 63.4 <small>(+0.0 / −0.8)</small> |
 
 ## 2 · Growth: what is new, and where
 
@@ -93,11 +93,11 @@ New built-up of each period in the corrected layer, by type: **infill** inside t
 
 | period | infill | extension | leapfrog | new, total | km² a year | removed by a rule |
 |---|---:|---:|---:|---:|---:|---:|
-| 1990–2000 | 3.7 (45 %) | 3.4 (41 %) | 1.1 (14 %) | 8.2 | 0.8 | 0.0 |
-| 2000–2010 | 2.8 (46 %) | 1.0 (17 %) | 2.3 (37 %) | 6.1 | 0.6 | 0.2 |
-| 2010–2020 | 6.1 (42 %) | 7.0 (47 %) | 1.6 (11 %) | 14.7 | 1.5 | 0.2 |
-| 1990–2020 | 6.4 (22 %) | 17.5 (61 %) | 4.8 (17 %) | 28.7 | 1.0 | 0.1 |
+| 1990–2000 | 3.7 (38 %) | 4.3 (45 %) | 1.6 (17 %) | 9.6 | 1.0 | 0.0 |
+| 2000–2010 | 2.7 (38 %) | 1.2 (17 %) | 3.2 (45 %) | 7.0 | 0.7 | 0.0 |
+| 2010–2020 | 5.9 (36 %) | 8.0 (48 %) | 2.7 (16 %) | 16.6 | 1.7 | 0.0 |
+| 1990–2020 | 6.4 (19 %) | 19.5 (59 %) | 7.3 (22 %) | 33.2 | 1.1 | 0.0 |
 
-<script>window.RG = {"url":"{{ site.baseurl }}/assets/reglas/formosa/","bounds":[[-26.405015,-58.674341],[-25.726456,-57.811032]],"anios":[1990,2000,2010,2020],"gisd":{"1990":26.679593,"2000":35.029148,"2010":44.041768,"2020":59.610163},"corr":{"1990":27.516305,"2000":35.75064,"2010":41.687049,"2020":56.226087},"flujos":{"1990":{"bb":21.591823,"road":3.043672,"rem":{"on":0.3463,"ow":1.442643,"re":0.000901,"rx":0.254253},"add":{"fa":0.771324,"rf":2.109485},"gisd":26.679593,"corr":27.516305},"2000":{"bb":28.8456,"road":3.264624,"rem":{"on":0.466266,"ow":2.303002,"re":0.003607,"rx":0.14605},"add":{"fa":0.772226,"rf":2.868192},"gisd":35.029148,"corr":35.75064},"2010":{"bb":34.470152,"road":3.825364,"rem":{"oc":0.004521,"on":0.643073,"ow":4.70101,"re":0.001803,"rx":0.395844},"add":{"fa":0.744286,"rf":2.647247},"gisd":44.041768,"corr":41.687049},"2020":{"bb":45.699545,"road":3.924879,"rem":{"oc":0.012668,"on":1.116377,"ow":8.312887,"re":0.000902,"rx":0.542905},"add":{"fa":0.742484,"of":0.845037,"rf":5.014142},"gisd":59.610163,"corr":56.226087}},"periodos":["1990_2000","2000_2010","2010_2020","1990_2020"],"tip":{"1990_2000":{"inf":3.714991,"ext":3.371097,"sal":1.146793,"amb":27.371126,"sac":0.032335},"2000_2010":{"inf":2.804141,"ext":1.045809,"sal":2.266836,"amb":35.399275,"sac":0.204731},"2010_2020":{"inf":6.09723,"ext":6.961823,"sal":1.629521,"amb":41.306906,"sac":0.209155},"1990_2020":{"inf":6.368507,"ext":17.48876,"sal":4.821834,"amb":27.316379,"sac":0.087082}},"tipos":[{"k":"inf","t":"infill","c":"#1b9e77"},{"k":"ext","t":"extension","c":"#d95f02"},{"k":"sal","t":"leapfrog","c":"#7570b3"},{"k":"amb","t":"built in both years","c":"#969696"},{"k":"sac","t":"removed by a rule","c":"#000000"}],"colores":{"gisd":"#d7301f","corr":"#2166ac","bb":"#2166ac","od":"#737373","ow":"#8c510a","oc":"#dfc27d","on":"#e7298a","re":"#b2abd2","rx":"#f08a24","fa":"#6a3d9a","of":"#74c476","rf":"#2a9d8f","x":"#bdbdbd"},"nombres":{"bb":"kept as built-up","od":"road (still built-up, rule 0)","ow":"water or protected area (rule 0)","oc":"farmland, no building (rule 0)","on":"no building nearby (rule 0)","re":"edge discount (rule 1)","rx":"trimmed (rule 3)","fa":"airport (rule 0)","of":"public space, buildings today (rule 0)","rf":"open land filled (rule 2)","x":"other"},"orden_rem":["ow","oc","on","re","rx","x"],"orden_add":["fa","of","rf","x"]};</script>
+<script>window.RG = {"url":"{{ site.baseurl }}/assets/reglas/formosa/","bounds":[[-26.405015,-58.674341],[-25.726456,-57.811032]],"anios":[1990,2000,2010,2020],"gisd":{"1990":26.679593,"2000":35.029148,"2010":44.041768,"2020":59.610163},"corr":{"1990":30.320158,"2000":39.99034,"2010":47.018586,"2020":63.662407},"flujos":{"1990":{"bb":22.005633,"road":3.915561,"rem":{"on":0.534778,"ow":0.002707,"rx":0.220913},"add":{"cd":1.189912,"fa":0.771324,"rf":2.437728},"gisd":26.679593,"corr":30.320158},"2000":{"bb":29.559738,"road":4.46385,"rem":{"on":0.858598,"ow":0.01353,"re":0.002705,"rx":0.130727},"add":{"cd":1.952993,"fa":0.772226,"ma":0.036079,"rf":3.205454},"gisd":35.029148,"corr":39.99034},"2010":{"bb":35.896694,"road":5.879366,"rem":{"oc":0.004521,"on":1.840044,"ow":0.094728,"re":0.002707,"rx":0.323709},"add":{"cd":1.053813,"fa":0.744286,"ma":0.142449,"rf":3.301978},"gisd":44.041768,"corr":47.018586},"2020":{"bb":48.241538,"road":7.413597,"rem":{"oc":0.012668,"on":3.209925,"ow":0.12178,"re":0.00541,"rx":0.605245},"add":{"fa":0.742484,"ma":0.146987,"of":0.845037,"rf":6.272765},"gisd":59.610163,"corr":63.662407}},"periodos":["1990_2000","2000_2010","2010_2020","1990_2020"],"tip":{"1990_2000":{"inf":3.701326,"ext":4.286438,"sal":1.642738,"amb":30.195813,"sac":0},"2000_2010":{"inf":2.663076,"ext":1.166914,"sal":3.169427,"amb":39.826316,"sac":0},"2010_2020":{"inf":5.901112,"ext":8.020688,"sal":2.653779,"amb":46.825732,"sac":0},"1990_2020":{"inf":6.393396,"ext":19.536344,"sal":7.275758,"amb":30.195813,"sac":0}},"tipos":[{"k":"inf","t":"infill","c":"#1b9e77"},{"k":"ext","t":"extension","c":"#d95f02"},{"k":"sal","t":"leapfrog","c":"#7570b3"},{"k":"amb","t":"built in both years","c":"#969696"},{"k":"sac","t":"removed by a rule","c":"#000000"}],"colores":{"gisd":"#d7301f","corr":"#2166ac","bb":"#2166ac","od":"#737373","ow":"#8c510a","oc":"#dfc27d","on":"#e7298a","re":"#b2abd2","rx":"#f08a24","fa":"#6a3d9a","of":"#74c476","rf":"#2a9d8f","x":"#bdbdbd"},"nombres":{"bb":"kept as built-up","od":"road (still built-up, rule 0)","ow":"water or protected area (rule 0)","oc":"farmland, no building (rule 0)","on":"no building nearby (rule 0)","re":"edge discount (rule 1)","rx":"trimmed (rule 3)","fa":"airport (rule 0)","of":"public space, buildings today (rule 0)","rf":"open land filled (rule 2)","x":"other"},"orden_rem":["ow","oc","on","re","rx","x"],"orden_add":["fa","of","rf","x"]};</script>
 <script src="{{ site.baseurl }}/assets/reglas/reglas.js"></script>
 

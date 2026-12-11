@@ -12,8 +12,8 @@ CONFIG=$1; shift
 [ -f "$CONFIG" ] || { echo "falta la configuracion: $CONFIG"; exit 1; }
 SAL=outputs/gisd30_reglas/$(basename "$CONFIG" .json)
 CIUD=${*:-"corrientes concordia santa_rosa viedma posadas la_plata resistencia catamarca san_luis comodoro_rivadavia rio_cuarto san_nicolas parana bahia_blanca santiago_del_estero jujuy formosa rosario salta mar_del_plata tucuman santa_fe rio_gallegos mendoza cordoba rawson ushuaia san_juan buenos_aires la_rioja neuquen"}
-mkdir -p logs_v18
-paso() { s=$1; n=$2; shift 2; t0=$(date +%s); echo ">>> $s $n inicio $(date '+%d %H:%M')"; "$@" > logs_v18/${s}_$n.log 2>&1; rc=$?
+mkdir -p outputs/logs/gisd30_reglas/pasos_v18
+paso() { s=$1; n=$2; shift 2; t0=$(date +%s); echo ">>> $s $n inicio $(date '+%d %H:%M')"; "$@" > outputs/logs/gisd30_reglas/pasos_v18/${s}_$n.log 2>&1; rc=$?
          echo ">>> $s $n fin rc=$rc $(( ($(date +%s)-t0)/60 )) min"; return $rc; }
 
 # limites v18 que faltan en cajas.md
@@ -37,7 +37,7 @@ for c in $CIUD; do
                      || paso $s 15 "$R" scripts/15_visor_datos.R --revisados --salida datos_v18 --ciudades $s || ok=0; }
   [ $ok = 1 ] && { [ -f "$SAL/$s/meta.json" ] || paso $s 43 python -I scripts/43_reglas_exportar.py --config "$CONFIG" --ciudades $s || ok=0; }
   [ $ok = 1 ] && { paso $s 44 "$R" scripts/44_expansion_angel.R --entrada "$SAL" --ciudades $s || ok=0; }
-  [ $ok = 1 ] && echo ">>> $s LISTO" || echo ">>> $s FALLO (ver logs_v18/${s}_*.log)"
+  [ $ok = 1 ] && echo ">>> $s LISTO" || echo ">>> $s FALLO (ver outputs/logs/gisd30_reglas/pasos_v18/${s}_*.log)"
 done
-"$R" scripts/44_expansion_angel.R --entrada "$SAL" --solo-resumen > logs_v18/resumen_44.log 2>&1
+"$R" scripts/44_expansion_angel.R --entrada "$SAL" --solo-resumen > outputs/logs/gisd30_reglas/pasos_v18/resumen_44.log 2>&1
 echo ">>> TERMINADO $(date '+%d %H:%M')"
