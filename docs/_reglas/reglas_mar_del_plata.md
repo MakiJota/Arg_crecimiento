@@ -47,9 +47,9 @@ Drag the white handle: to its left, GISD30 as it comes (red); to its right, the 
 | km² | 1990 | 2000 | 2010 | 2020 |
 |---|---:|---:|---:|---:|
 | GISD30 | 114.5 | 131.1 | 152.4 | 178.1 |
-| corrected | 122.1 | 138.8 | 158.2 | 183.9 |
-| difference | +7.6 | +7.7 | +5.8 | +5.8 |
-| urban extent of the corrected layer | 134.1 | 154.1 | 178.1 | 206.6 |
+| corrected | 120.3 | 135.1 | 154.6 | 181.0 |
+| difference | +5.8 | +4.0 | +2.3 | +2.9 |
+| urban extent of the corrected layer | 130.3 | 148.1 | 170.9 | 200.5 |
 
 ### What the rules removed and added
 
@@ -70,10 +70,10 @@ Built-up in km² after each rule, with what that rule added and removed (from th
 | layer | 1990 | 2000 | 2010 | 2020 |
 |---|---:|---:|---:|---:|
 | start (GISD30) | 114.2 | 130.9 | 152.1 | 177.8 |
-| after rule 0 | 110.1 <small>(+1.6 / −5.7)</small> | 127.5 <small>(+3.9 / −7.2)</small> | 147.2 <small>(+3.9 / −8.8)</small> | 173.6 <small>(+7.1 / −11.3)</small> |
-| after rule 1 | 110.1 <small>(+0.0 / −0.0)</small> | 127.5 <small>(+0.0 / −0.0)</small> | 147.2 <small>(+0.0 / −0.0)</small> | 173.6 <small>(+0.0 / −0.0)</small> |
-| after rule 2 | 121.9 <small>(+11.8 / −0.0)</small> | 136.3 <small>(+8.8 / −0.0)</small> | 157.6 <small>(+10.5 / −0.0)</small> | 184.8 <small>(+11.2 / −0.0)</small> |
-| after rule 3 | 121.8 <small>(+0.0 / −1.3)</small> | 138.5 <small>(+0.0 / −2.1)</small> | 157.9 <small>(+0.0 / −2.8)</small> | 183.6 <small>(+0.0 / −3.6)</small> |
+| after rule 0 | 108.5 <small>(+0.0 / −5.7)</small> | 123.6 <small>(+0.0 / −7.2)</small> | 143.3 <small>(+0.0 / −8.8)</small> | 169.7 <small>(+3.3 / −11.3)</small> |
+| after rule 1 | 108.5 <small>(+0.0 / −0.0)</small> | 123.6 <small>(+0.0 / −0.0)</small> | 143.2 <small>(+0.0 / −0.0)</small> | 169.7 <small>(+0.0 / −0.0)</small> |
+| after rule 2 | 119.6 <small>(+11.1 / −0.0)</small> | 132.3 <small>(+8.6 / −0.0)</small> | 153.5 <small>(+10.3 / −0.0)</small> | 180.7 <small>(+11.0 / −0.0)</small> |
+| after rule 3 | 120.0 <small>(+0.0 / −1.3)</small> | 134.9 <small>(+0.0 / −2.1)</small> | 154.3 <small>(+0.0 / −3.0)</small> | 180.7 <small>(+0.0 / −3.6)</small> |
 
 ## 2 · Growth: what is new, and where
 
@@ -93,11 +93,11 @@ New built-up of each period in the corrected layer, by type: **infill** inside t
 
 | period | infill | extension | leapfrog | new, total | km² a year | removed by a rule |
 |---|---:|---:|---:|---:|---:|---:|
-| 1990–2000 | 6.6 (40 %) | 2.4 (14 %) | 7.7 (46 %) | 16.7 | 1.7 | 0.0 |
-| 2000–2010 | 9.2 (47 %) | 3.1 (16 %) | 7.1 (37 %) | 19.4 | 1.9 | 0.0 |
-| 2010–2020 | 11.5 (45 %) | 4.5 (17 %) | 9.7 (38 %) | 25.7 | 2.6 | 0.0 |
-| 1990–2020 | 15.6 (25 %) | 22.4 (36 %) | 23.7 (38 %) | 61.7 | 2.1 | 0.0 |
+| 1990–2000 | 6.5 (44 %) | 3.0 (20 %) | 5.4 (36 %) | 14.9 | 1.5 | 0.0 |
+| 2000–2010 | 9.2 (47 %) | 2.8 (14 %) | 7.5 (39 %) | 19.5 | 1.9 | 0.0 |
+| 2010–2020 | 11.6 (44 %) | 4.5 (17 %) | 10.2 (39 %) | 26.4 | 2.6 | 0.0 |
+| 1990–2020 | 15.6 (26 %) | 23.2 (38 %) | 21.9 (36 %) | 60.7 | 2.0 | 0.0 |
 
-<script>window.RG = {"url":"{{ site.baseurl }}/assets/reglas/mar_del_plata/","bounds":[[-38.341108,-58.08815],[-37.470611,-57.163101]],"anios":[1990,2000,2010,2020],"gisd":{"1990":114.45306,"2000":131.132535,"2010":152.381328,"2020":178.135971},"corr":{"1990":122.091526,"2000":138.812543,"2010":158.210519,"2020":183.93089},"flujos":{"1990":{"bb":96.302562,"road":11.146291,"rem":{"oc":0.545956,"on":5.029571,"ow":0.136816,"re":0.006288,"rx":1.285577},"add":{"cd":1.216922,"fa":1.628763,"rf":11.796987},"gisd":114.45306,"corr":122.091526},"2000":{"bb":108.764857,"road":13.62834,"rem":{"oc":0.609786,"on":6.236344,"ow":0.22508,"re":0.003602,"rx":1.664525},"add":{"cd":1.439663,"fa":3.894521,"ma":2.258844,"rf":8.826317},"gisd":131.132535,"corr":138.812543},"2010":{"bb":126.365527,"road":15.149803,"rem":{"oc":0.842779,"on":7.597104,"ow":0.235888,"re":0.009885,"rx":2.180342},"add":{"cd":0.997792,"fa":3.921437,"ma":1.296257,"rf":10.479703},"gisd":152.381328,"corr":158.210519},"2020":{"bb":147.064382,"road":17.28626,"rem":{"oc":1.155522,"on":9.643416,"ow":0.257474,"re":0.004497,"rx":2.72442},"add":{"fa":3.86286,"ma":1.246374,"of":3.265959,"rf":11.205055},"gisd":178.135971,"corr":183.93089}},"periodos":["1990_2000","2000_2010","2010_2020","1990_2020"],"tip":{"1990_2000":{"inf":6.608584,"ext":2.383267,"sal":7.701982,"amb":121.892451,"sac":0},"2000_2010":{"inf":9.178906,"ext":3.116175,"sal":7.071272,"amb":138.586284,"sac":0},"2010_2020":{"inf":11.475129,"ext":4.466821,"sal":9.736386,"amb":157.952637,"sac":0},"1990_2020":{"inf":15.622902,"ext":22.42673,"sal":23.68889,"amb":121.892451,"sac":0}},"tipos":[{"k":"inf","t":"infill","c":"#1b9e77"},{"k":"ext","t":"extension","c":"#d95f02"},{"k":"sal","t":"leapfrog","c":"#7570b3"},{"k":"amb","t":"built in both years","c":"#969696"},{"k":"sac","t":"removed by a rule","c":"#000000"}],"colores":{"gisd":"#d7301f","corr":"#2166ac","bb":"#2166ac","od":"#737373","ow":"#8c510a","oc":"#dfc27d","on":"#e7298a","re":"#b2abd2","rx":"#f08a24","fa":"#6a3d9a","of":"#74c476","rf":"#2a9d8f","x":"#bdbdbd"},"nombres":{"bb":"kept as built-up","od":"road (still built-up, rule 0)","ow":"water or protected area (rule 0)","oc":"farmland, no building (rule 0)","on":"no building nearby (rule 0)","re":"edge discount (rule 1)","rx":"trimmed (rule 3)","fa":"airport (rule 0)","of":"public space, buildings today (rule 0)","rf":"open land filled (rule 2)","x":"other"},"orden_rem":["ow","oc","on","re","rx","x"],"orden_add":["fa","of","rf","x"]};</script>
+<script>window.RG = {"url":"{{ site.baseurl }}/assets/reglas/mar_del_plata/","bounds":[[-38.341108,-58.08815],[-37.470611,-57.163101]],"anios":[1990,2000,2010,2020],"gisd":{"1990":114.45306,"2000":131.132535,"2010":152.381328,"2020":178.135971},"corr":{"1990":120.263723,"2000":135.149024,"2010":154.648361,"2020":181.048965},"flujos":{"1990":{"bb":96.253893,"road":11.146291,"rem":{"oc":0.545956,"on":5.029571,"ow":0.135915,"re":0.006288,"rx":1.335146},"add":{"cd":1.694346,"nc":0.014408,"rf":11.154784},"gisd":114.45306,"corr":120.263723},"2000":{"bb":108.693623,"road":13.62834,"rem":{"oc":0.60708,"on":6.26161,"ow":0.216972,"re":0.003602,"rx":1.721307},"add":{"cd":2.063084,"ma":2.12685,"nc":0.002701,"rf":8.634426},"gisd":131.132535,"corr":135.149024},"2010":{"bb":126.212445,"road":15.149803,"rem":{"oc":0.840073,"on":7.644024,"ow":0.22778,"re":0.00899,"rx":2.298213},"add":{"cd":1.821717,"ma":1.148336,"nc":0.006303,"rf":10.309758},"gisd":152.381328,"corr":154.648361},"2020":{"bb":146.946196,"road":17.28626,"rem":{"oc":1.151915,"on":9.721863,"ow":0.245783,"re":0.003602,"rx":2.780351},"add":{"cd":1.337383,"ma":1.1905,"of":3.265959,"rf":11.022666},"gisd":178.135971,"corr":181.048965}},"periodos":["1990_2000","2000_2010","2010_2020","1990_2020"],"tip":{"1990_2000":{"inf":6.539189,"ext":2.952353,"sal":5.369458,"amb":120.067663,"sac":0},"2000_2010":{"inf":9.182191,"ext":2.765873,"sal":7.51948,"amb":134.928662,"sac":0},"2010_2020":{"inf":11.625697,"ext":4.532738,"sal":10.199028,"amb":154.396206,"sac":0},"1990_2020":{"inf":15.638748,"ext":23.191762,"sal":21.855497,"amb":120.067663,"sac":0}},"tipos":[{"k":"inf","t":"infill","c":"#1b9e77"},{"k":"ext","t":"extension","c":"#d95f02"},{"k":"sal","t":"leapfrog","c":"#7570b3"},{"k":"amb","t":"built in both years","c":"#969696"},{"k":"sac","t":"removed by a rule","c":"#000000"}],"colores":{"gisd":"#d7301f","corr":"#2166ac","bb":"#2166ac","od":"#737373","ow":"#8c510a","oc":"#dfc27d","on":"#e7298a","re":"#b2abd2","rx":"#f08a24","fa":"#6a3d9a","of":"#74c476","rf":"#2a9d8f","nc":"#8c2d04","cd":"#b8860b","ma":"#5e3c99","mo":"#4d4d4d","x":"#bdbdbd"},"nombres":{"bb":"kept as built-up","od":"road (still built-up, rule 0)","ow":"water or protected area (rule 0)","oc":"farmland, no building (rule 0)","on":"no building nearby (rule 0)","re":"edge discount (rule 1)","rx":"trimmed (rule 3)","fa":"airport (rule 0)","nc":"core: densest census tracts","of":"public space, buildings today (rule 0)","rf":"open land filled (rule 2)","cd":"dense census tract (step 53)","ma":"built the decade before, kept (step 51, no demolitions)","mo":"gone in the next decade (step 51)","x":"other"},"orden_rem":["ow","oc","on","re","rx","mo","x"],"orden_add":["nc","fa","of","rf","cd","ma","x"]};</script>
 <script src="{{ site.baseurl }}/assets/reglas/reglas.js"></script>
 

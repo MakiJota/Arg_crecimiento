@@ -22,12 +22,15 @@ B <- file.path(RPIPE, "outputs", "gisd30_reglas")
 ENT <- arg("--entrada"); SALN <- arg("--salida"); if (is.null(ENT) || is.null(SALN)) stop("--entrada <corrida> --salida <corrida nueva>")
 UMB <- as.numeric(arg("--umbral", "2000"))
 E0 <- file.path(B, ENT); SAL <- file.path(B, SALN); dir.create(SAL, showWarnings = FALSE)
-CENSO <- c("1990" = 1991, "2000" = 2001, "2010" = 2010)
+CENSO <- c("1990" = 1991, "2000" = 2001, "2010" = 2010, "2020" = 2022)
+# --desde-2020: tambien 2020, con el censo 2022. Ahi no hay decada siguiente: un pixel no construido pasa a construido si su
+# radio 2022 tiene la densidad del umbral (centros que GISD30 no ve ni en 2020, como Rio Cuarto). Despues sigue hacia atras.
+D2020 <- "--desde-2020" %in% commandArgs(TRUE)
 GPKG <- file.path(RPIPE, "outputs", "censos", "radios_censos.gpkg")
 
 cf <- fromJSON(file.path(E0, paste0(ENT, ".json")), simplifyVector = FALSE)
 cf$based_on <- paste0(ENT, ".json")
-cf$censo_umbral <- UMB
+cf$censo_umbral <- UMB; cf$censo_desde_2020 <- D2020
 cf$changes <- c(cf$changes, list(censo = sprintf("dense census tracts: going back from 2010, a pixel built in the next decade becomes built if its tract of the census (1991, 2001, 2010) has >= %s persons/km2 (step 53)", format(UMB, big.mark = ","))))
 cf$use <- sprintf("Rscript Rpipe/scripts/53_censo_relleno.R --entrada %s --salida %s --umbral %s; then 44 on the new folder", ENT, SALN, UMB)
 write_json(cf, file.path(SAL, paste0(SALN, ".json")), auto_unbox = TRUE, pretty = TRUE, digits = NA)
@@ -48,9 +51,10 @@ for (s in slugs) {
   plant <- rast(nrows = m$h, ncols = m$w, xmin = X(L[[1]][[2]]), xmax = X(L[[2]][[2]]), ymin = Y(L[[1]][[1]]), ymax = Y(L[[2]][[1]]), crs = "EPSG:3857")
   bb <- st_as_text(st_as_sfc(st_bbox(c(xmin = L[[1]][[2]], ymin = L[[1]][[1]], xmax = L[[2]][[2]], ymax = L[[2]][[1]]), crs = 4326)))
   PM <- rd(file.path(d1, "raw", "0_PM.u8")) == 1
-  sig <- rd(file.path(d1, "raw", "2020_E4.u8")) %% 2 == 1
+  sig <- rep(TRUE, n)   # en 2020 (si --desde-2020) no hay decada siguiente que exigir
+  if (!D2020) sig <- rd(file.path(d1, "raw", "2020_E4.u8")) %% 2 == 1
   res <- c()
-  for (y in c("2010", "2000", "1990")) {
+  for (y in c(if (D2020) "2020", "2010", "2000", "1990")) {
     r <- st_read(GPKG, sprintf("radios_%d", CENSO[[y]]), quiet = TRUE, wkt_filter = bb)
     r$dens <- ifelse(r$km2 > 0, r$personas / r$km2, 0)
     den <- values(rasterize(vect(st_transform(r, 3857)), plant, field = "dens", fun = "max", background = 0))[, 1]

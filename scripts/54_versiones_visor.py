@@ -35,7 +35,8 @@ DESC = {
     "reglas_v21_2026-12-10": "v21 boundaries · protected areas off · rule 1 off · rule 2 'all open land' only from percentile 70 · density cuts fixed on 2022 · no Overture fill before 2020.",
     "reglas_v21_prot30m_2026-12-10": "A + rule 2 caps from percentile 50 + protected areas on, except within 30 m of a building.",
     "reglas_v21_a_prot30m_mono_2026-12-10": "A + protected areas with the 30 m exception + built-up cannot disappear (going back from 2020). Stopped part-way: 16 of 31 agglomerations.",
-    "reglas_v21_mias_sinprot_censo_adelante_2026-12-10": "FINAL: your rules with protected areas off · census: in 1990-2010 a pixel built the next decade becomes built if its census tract had >= 2,000 persons/km2 · no demolitions: built in a year stays built in every later year.",
+    "reglas_v21_final_2026-12-11_censo_adelante": "FINAL (2026-12-11): your rules with protected areas off + core (the 5 densest census tracts and their neighbours under 1 km2, built from the start) · airports not filled · census from 2020 (2022, 2010, 2001, 1991 tracts >= 2,000 persons/km2) · no demolitions: built in a year stays built in every later year.",
+    "reglas_v21_mias_sinprot_censo_adelante_2026-12-10": "Previous final (2026-12-10, without the core): your rules with protected areas off · census: in 1990-2010 a pixel built the next decade becomes built if its census tract had >= 2,000 persons/km2 · no demolitions: built in a year stays built in every later year.",
 }
 VERS, CAPAS = [], {}
 for par in a.versiones.split(","):

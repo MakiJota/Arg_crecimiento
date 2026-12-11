@@ -111,16 +111,16 @@ otras <- otras[file.exists(file.path(RPIPE, "outputs", "gisd30_reglas", "reporte
 NOMBRES <- list(bb = "kept as built-up", od = "road (still built-up, rule 0)", ow = "water or protected area (rule 0)",
   oc = "farmland, no building (rule 0)", on = "no building nearby (rule 0)", re = "edge discount (rule 1)", rx = "trimmed (rule 3)",
   fa = "airport (rule 0)", of = "public space, buildings today (rule 0)", rf = "open land filled (rule 2)",
-  mo = "gone in the next decade (step 51)", ma = "built the decade before, kept (step 51, no demolitions)", cd = "dense census tract (step 53)", x = "other")
+  mo = "gone in the next decade (step 51)", ma = "built the decade before, kept (step 51, no demolitions)", cd = "dense census tract (step 53)", nc = "core: densest census tracts", x = "other")
 COLORES <- list(gisd = COL_G, corr = COL_C, bb = COL_C, od = "#737373", ow = "#8c510a", oc = "#dfc27d", on = "#e7298a", re = "#b2abd2",
-  rx = "#f08a24", fa = "#6a3d9a", of = "#74c476", rf = "#2a9d8f", mo = "#4d4d4d", ma = "#5e3c99", cd = "#8c510a", x = "#bdbdbd")
+  rx = "#f08a24", fa = "#6a3d9a", of = "#74c476", rf = "#2a9d8f", mo = "#4d4d4d", ma = "#5e3c99", cd = "#8c510a", nc = "#8c2d04", x = "#bdbdbd")
 TIPOS <- list(list(k = "inf", t = "infill", c = hex(COLT, 1)), list(k = "ext", t = "extension", c = hex(COLT, 2)),
   list(k = "sal", t = "leapfrog", c = hex(COLT, 3)), list(k = "amb", t = "built in both years", c = hex(COLT, 4)),
   list(k = "sac", t = "removed by a rule", c = "#404040"))
 cambios <- if (length(cfg$changes)) vapply(names(cfg$changes), function(k) sprintf("%s: %s", k, cfg$changes[[k]]), "") else character()
 REP <- list(corrida = CORRIDA, base = if (is.null(cfg$based_on)) "" else cfg$based_on, cambios = I(unname(cambios)),
   generado = format(Sys.time(), "%Y-%m-%d %H:%M"), anios = ANIOS, periodos = PERIODOS, aglos = AGL, orden = I(listos),
-  colores = COLORES, nombres = NOMBRES, tipos = TIPOS, orden_rem = c("ow", "oc", "on", "re", "rx", "mo", "x"), orden_add = c("fa", "of", "rf", "cd", "ma", "x"),
+  colores = COLORES, nombres = NOMBRES, tipos = TIPOS, orden_rem = c("ow", "oc", "on", "re", "rx", "mo", "x"), orden_add = c("nc", "fa", "of", "rf", "cd", "ma", "x"),
   otras = I(otras), faltan = I(setdiff(sub("_v[0-9]+$", "", vapply(indice$ciudades, `[[`, "", "slug")) |> unique(), sub("_v[0-9]+$", "", listos))))
 writeLines(c("// generado por scripts/49_reporte_crecimiento.R; no editar", sprintf("window.REP = %s;", toJSON(REP, auto_unbox = TRUE, digits = 6, null = "null"))),
            file.path(SAL, "datos.js"), useBytes = TRUE)

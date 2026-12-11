@@ -42,7 +42,7 @@ etq <- function(k) {   # rotulo de la casilla o del deslizador en el visor
   k
 }
 REGLA <- list(
-  "General" = c("rc", "pref"),
+  "General" = c("rc", "pref", "nuc"),
   "Rule 0 · Overture (today's buildings, roads, water, land use, airports)" = c("on0", "oa", "op", "oc", "os", "oct", "oq", "ofa", "otc", "oab", "ofp", "ofe", "ofq", "ofh"),
   "Rule 1 · Edge ring" = c("on1", "r1m", "D", "E"),
   "Rule 2 · Fill open land inside the city" = c("on2", "p2", "tam", "gap", "p2b", "tamb", "p2t"),
@@ -166,11 +166,11 @@ metodo <- c(fm("Method", parent = NULL, nav = 1, permalink = "/reglas/metodo/"),
   "|---|---|---|",
   sprintf("| 1 | The final boundary of the agglomeration (%s, census tracts) plus 2 km, as the frame. | `24_extension_revisada.R` |", LIM),
   "| 2 | GISD30 by decade in the frame, on a 30 m grid; Angel's urban extent (built-up with at least 25 % built in the 1 km² around it, its 100 m fringe and the open patches it encloses). | `04b_angel_sin_landsat.R`, `11_radios_ciudad.R` |",
-  "| 3 | Census tracts with their population and density in each year; measures the rules use. | `11_radios_ciudad.R`, `16_reglas.R` |",
+  "| 3 | Census tracts with their population and density in each year; measures the rules use. Own urban tracts (under 1 km²) where GISD30 sees no built-up get the density of the whole tract, and each census year marks its **core**: the 5 densest own tracts and their neighbours under 1 km². | `11_radios_ciudad.R`, `16_reglas.R`, `55_densidad_radios_sin_gisd.R` |",
   "| 4 | Overture Maps today: buildings, roads, water, land use, airports, on the same grid. | `20_overture_edificios.py`, `21_etiquetas.R` |",
   "| 5 | **Clip:** everything outside the final boundary is discarded before any rule runs; no rule sees it and nothing outside counts. | `43_reglas_exportar.js` |",
   "| 6 | **Rules 0 → 3**, each one on the layer the previous one hands on; after every rule the urban extent is recomputed from the corrected built-up. | `final_rules_cut.html` (the engine), run by `43_reglas_exportar.py` |",
-  if (P53) sprintf("| 7 | **Census:** GISD30 sees old dense centres late (under tree canopy, Mendoza's grid only from 2000). Going back from 2010, a pixel that is not built becomes built if it is built in the next decade and its census tract of that year (1991 for 1990, 2001 for 2000, 2010 for 2010; INDEC) had at least %s persons per km². It only adds what the next decade already has. | `53_censo_relleno.R` |", format(as.numeric(UMB53), big.mark = ",")) else NULL,
+  if (P53) sprintf("| 7 | **Census:** GISD30 sees old dense centres late (under tree canopy, Mendoza's grid only from 2000). %s a pixel that is not built becomes built if it is built in the next decade and its census tract of that year (1991 for 1990, 2001 for 2000, 2010 for 2010; INDEC) had at least %s persons per km². It only adds what the next decade already has. | `53_censo_relleno.R`%s |", if (isTRUE(cfg$censo_desde_2020)) "In 2020 a pixel that is not built becomes built if its 2022 census tract has that density (centres GISD30 misses even in 2020, such as Río Cuarto); then, going back from 2010," else "Going back from 2010,", format(as.numeric(UMB53), big.mark = ","), if (isTRUE(cfg$censo_desde_2020)) " `--desde-2020`" else "") else NULL,
   if (P51A) sprintf("| %d | **No demolitions:** going forward from 1990, a pixel built in a year stays built in every later year, 2020 included; nothing is removed. Built-up never disappears between decades. | `51_monotono.R --modo adelante` |", 7 + P53) else NULL,
   if (P51) sprintf("| %d | **Consistency:** going back from 2020, a pixel stays built in a year only if it is built in the next one. | `51_monotono.R` |", 7 + P53) else NULL,
   sprintf("| %d | Corrected built-up and urban extent per year, and the typology of what is new per period, into one GeoPackage per agglomeration. | `44_expansion_angel.R` |", 7 + P53 + (P51 || P51A)),
@@ -199,11 +199,26 @@ metodo <- c(fm("Method", parent = NULL, nav = 1, permalink = "/reglas/metodo/"),
   "",
   "## What to keep in mind",
   "",
-  "- Overture shows today. Its buildings, roads and land use are used to correct every year; with the 'before 2020' option on, before 2020 only removals and airports are applied (dated by the airport tests), never fills by today's buildings or public space.",
+  if (isTRUE(S$ofa)) "- Overture shows today. Its buildings, roads and land use are used to correct every year; with the 'before 2020' option on, before 2020 only removals and airports are applied (dated by the airport tests), never fills by today's buildings or public space." else "- Overture shows today. Its buildings, roads and land use are used to correct every year; with the 'before 2020' option on, before 2020 only removals are applied, never fills by today's buildings or public space. Airports are not filled: an airport's open land (runways, grass) would add several km² that are not city, so only what GISD30 sees there counts, judged like any other land.",
   "- The rules were tuned by eye on one agglomeration and year and applied to all; they may change after validation.",
   "- Grid: EPSG:3857 at about 30 m (the grid of step 11, reprojected to the nearest pixel). Areas are the real ground area of each cell.",
   "- Output per agglomeration: `outputs/gisd30_reglas/<config>/<agglomeration>_<boundary>.gpkg` (layers `construido_<year>`, `mancha_<year>`, `tipologia_<a>_<b>`, `limite`) and `resumen_tipologia.csv` with every number.")
 writeLines(metodo, file.path(COL, "metodo.md"), useBytes = TRUE)
+
+# resumen para la portada del sitio (docs/index.md lo incluye con {% include reglas_inicio.md %}; 08_sitio.R tambien)
+tot <- function(y, k) sum(vapply(listos, function(s) { v <- FLUJOS[[s]][[as.character(y)]][[k]]; if (is.null(v)) 0 else v }, 0))
+tt <- function(cod) sum(vapply(listos, function(s) { v <- km(s, "tipologia_1990_2020", cod); if (is.na(v)) 0 else v }, 0))
+ti <- tt(1); te <- tt(2); tl <- tt(3); tn <- ti + te + tl
+dir.create(file.path(DOCS, "_includes"), showWarnings = FALSE)
+writeLines(c(
+  sprintf("GISD30 read as a city has errors both ways, so it is corrected pixel by pixel by rules (Overture buildings, roads, water and land use; census density; no demolitions between decades) inside each agglomeration's final boundary (%s). Across the %d agglomerations, corrected built-up goes from %s km² in 1990 to %s km² in 2020 (GISD30 as it comes: %s and %s km²). Of the %s km² of new built-up in 1990–2020, %s km² (%s) is infill, %s km² (%s) extension and %s km² (%s) leapfrog.",
+    LIM, length(listos), f1(tot(1990, "corr")), f1(tot(2020, "corr")), f1(tot(1990, "gisd")), f1(tot(2020, "gisd")),
+    f1(tn), f1(ti), pc(ti, tn), f1(te), pc(te, tn), f1(tl), pc(tl, tn)),
+  "",
+  sprintf("- [Method of the correction](%s/reglas/metodo/): every rule with its value, the census and no-demolition steps, the typology.", BASE),
+  sprintf("- [Agglomerations](%s/reglas/aglomerados/): per agglomeration, GISD30 against the corrected layer (swipe map), what each rule removed and added, and the new built-up by type.", BASE),
+  sprintf("- Run `%s`, generated by `scripts/45_sitio_reglas.R`.", basename(ENT))),
+  file.path(DOCS, "_includes", "reglas_inicio.md"), useBytes = TRUE)
 
 writeLines(c(fm("Agglomerations", nav = 2, permalink = "/reglas/aglomerados/", children = TRUE),
   "# Agglomerations", "", "Each page has the map (GISD30 against the corrected layer, and the typology of new built-up) and the numbers. Method: [Method](" %s% BASE %s% "/reglas/metodo/).", "",
@@ -212,9 +227,9 @@ writeLines(c(fm("Agglomerations", nav = 2, permalink = "/reglas/aglomerados/", c
 # una pagina por aglomerado: parte 1 construido (mapa con barra, graficos, sankey), parte 2 crecimiento
 NOMBRES <- list(bb = "kept as built-up", od = "road (still built-up, rule 0)", ow = "water or protected area (rule 0)",
   oc = "farmland, no building (rule 0)", on = "no building nearby (rule 0)", re = "edge discount (rule 1)", rx = "trimmed (rule 3)",
-  fa = "airport (rule 0)", of = "public space, buildings today (rule 0)", rf = "open land filled (rule 2)", x = "other")
+  fa = "airport (rule 0)", nc = "core: densest census tracts", of = "public space, buildings today (rule 0)", rf = "open land filled (rule 2)", cd = "dense census tract (step 53)", ma = "built the decade before, kept (step 51, no demolitions)", mo = "gone in the next decade (step 51)", x = "other")
 COLORES <- list(gisd = COL_G, corr = COL_C, bb = COL_C, od = "#737373", ow = "#8c510a", oc = "#dfc27d", on = "#e7298a", re = "#b2abd2",
-  rx = "#f08a24", fa = "#6a3d9a", of = "#74c476", rf = "#2a9d8f", x = "#bdbdbd")
+  rx = "#f08a24", fa = "#6a3d9a", of = "#74c476", rf = "#2a9d8f", nc = "#8c2d04", cd = "#b8860b", ma = "#5e3c99", mo = "#4d4d4d", x = "#bdbdbd")
 TIPOS <- list(list(k = "inf", t = "infill", c = hex(COLT, 1)), list(k = "ext", t = "extension", c = hex(COLT, 2)),
   list(k = "sal", t = "leapfrog", c = hex(COLT, 3)), list(k = "amb", t = "built in both years", c = hex(COLT, 4)),
   list(k = "sac", t = "removed by a rule", c = hex(COLT, 5)))
@@ -247,7 +262,7 @@ for (s in listos) {
     gisd = setNames(lapply(ANIOS, function(y) FL[[as.character(y)]]$gisd), ANIOS),
     corr = setNames(lapply(ANIOS, function(y) FL[[as.character(y)]]$corr), ANIOS),
     flujos = FL, periodos = PERIODOS, tip = tipd, tipos = TIPOS, colores = COLORES, nombres = NOMBRES,
-    orden_rem = c("ow", "oc", "on", "re", "rx", "x"), orden_add = c("fa", "of", "rf", "x"))
+    orden_rem = c("ow", "oc", "on", "re", "rx", "mo", "x"), orden_add = c("nc", "fa", "of", "rf", "cd", "ma", "x"))
   et <- c("start (GISD30)", "after rule 0", "after rule 1", "after rule 2", "after rule 3")
   pasos <- c("| layer | " %s% paste(ANIOS, collapse = " | ") %s% " |", "|---|" %s% paste(rep("---:", 4), collapse = "|") %s% "|")
   for (j in 1:5) pasos <- c(pasos, sprintf("| %s | %s |", et[j], paste(vapply(ANIOS, function(y) { T <- meta$anios[[as.character(y)]]$T

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GISD30 correction · runs side by side</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root { --tx: #1f2328; --tx2: #57606a; --bd: #d0d7de; --bg: #ffffff; --bg2: #f6f8fa; --rec: #0b6bcb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--tx); background: var(--bg2); }
+  header { padding: 10px 16px 6px; background: var(--bg); border-bottom: 1px solid var(--bd); }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  .sub { color: var(--tx2); font-size: 12.5px; }
+  .barra { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px 16px; background: var(--bg);
+           border-bottom: 1px solid var(--bd); position: sticky; top: 0; z-index: 1000; }
+  .grupo { display: flex; gap: 4px; align-items: center; }
+  .grupo > span { color: var(--tx2); font-size: 12px; margin-right: 2px; }
+  select, button { font: inherit; font-size: 13px; }
+  .seg button { border: 1px solid var(--bd); background: var(--bg); padding: 3px 9px; cursor: pointer; }
+  .seg button:first-of-type { border-radius: 6px 0 0 6px; }
+  .seg button:last-of-type { border-radius: 0 6px 6px 0; }
+  .seg button + button { border-left: 0; }
+  .seg button.on { background: var(--tx); color: #fff; border-color: var(--tx); }
+  .seg button:disabled { color: #aaa; cursor: default; }
+  label.chk { display: inline-flex; gap: 3px; align-items: center; font-size: 13px; cursor: pointer; }
+  .leyenda { display: flex; gap: 12px; align-items: center; font-size: 12.5px; color: var(--tx2); }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  #rejilla { display: grid; gap: 8px; padding: 8px; }
+  .panel { background: var(--bg); border: 1px solid var(--bd); border-radius: 6px; display: flex; flex-direction: column; min-width: 0; }
+  .panel.rec { border: 2px solid var(--rec); }
+  .cab { padding: 5px 8px; border-bottom: 1px solid var(--bd); }
+  .cab .t { font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
+  .cab .t .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cab .d { color: var(--tx2); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cab .n { color: var(--tx2); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .mapa { flex: 1; min-height: 240px; }
+  .pix { image-rendering: pixelated; }
+  .nota { padding: 6px 16px 14px; color: var(--tx2); font-size: 12px; }
+  .falta { display: flex; align-items: center; justify-content: center; color: var(--tx2); font-size: 12.5px; flex: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>GISD30 correction · the runs side by side</h1>
+  <div class="sub" id="sub"></div>
+</header>
+<div class="barra">
+  <div class="grupo"><span>Agglomeration</span><select id="ag"></select></div>
+  <div class="grupo"><span>Show</span><div class="seg" id="modo">
+    <button data-m="cons" class="on">built-up</button><button data-m="tip">new built-up by type</button></div></div>
+  <div class="grupo" id="g-anio"><span>Year</span><div class="seg" id="anio"></div></div>
+  <div class="grupo" id="g-per" style="display:none"><span>Period</span><div class="seg" id="per"></div></div>
+  <div class="grupo"><span>Background</span><div class="seg" id="fondo">
+    <button data-f="esri" class="on">satellite today</button><button data-f="landsat">Landsat of the year</button><button data-f="nada">none</button></div></div>
+  <div class="grupo"><span>Layer opacity</span><input type="range" id="op" min="20" max="100" value="85"></div>
+  <div class="grupo" id="cols"><span>Maps</span></div>
+  <div class="leyenda" id="ley"></div>
+</div>
+<div id="rejilla"></div>
+<div class="nota" id="nota"></div>
+<script src="mapas_datos.js"></script>
+<script src="mapas.js"></script>
+</body>
+</html>

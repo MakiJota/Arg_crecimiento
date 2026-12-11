@@ -47,9 +47,9 @@ Drag the white handle: to its left, GISD30 as it comes (red); to its right, the 
 | km² | 1990 | 2000 | 2010 | 2020 |
 |---|---:|---:|---:|---:|
 | GISD30 | 79.0 | 86.8 | 104.3 | 130.3 |
-| corrected | 86.8 | 95.0 | 108.0 | 134.8 |
-| difference | +7.7 | +8.2 | +3.7 | +4.5 |
-| urban extent of the corrected layer | 105.0 | 114.0 | 134.7 | 165.1 |
+| corrected | 77.4 | 87.0 | 100.5 | 126.7 |
+| difference | −1.6 | +0.1 | −3.8 | −3.7 |
+| urban extent of the corrected layer | 94.0 | 104.6 | 124.5 | 154.3 |
 
 ### What the rules removed and added
 
@@ -70,10 +70,10 @@ Built-up in km² after each rule, with what that rule added and removed (from th
 | layer | 1990 | 2000 | 2010 | 2020 |
 |---|---:|---:|---:|---:|
 | start (GISD30) | 78.9 | 86.7 | 104.0 | 130.1 |
-| after rule 0 | 82.1 <small>(+8.9 / −5.6)</small> | 88.7 <small>(+8.9 / −6.9)</small> | 103.2 <small>(+8.8 / −9.6)</small> | 128.6 <small>(+11.9 / −13.3)</small> |
-| after rule 1 | 82.1 <small>(+0.0 / −0.0)</small> | 88.6 <small>(+0.0 / −0.0)</small> | 103.2 <small>(+0.0 / −0.0)</small> | 128.6 <small>(+0.0 / −0.0)</small> |
-| after rule 2 | 88.3 <small>(+6.2 / −0.0)</small> | 95.7 <small>(+7.0 / −0.0)</small> | 109.5 <small>(+6.2 / −0.0)</small> | 138.5 <small>(+9.9 / −0.0)</small> |
-| after rule 3 | 86.6 <small>(+0.0 / −2.7)</small> | 94.8 <small>(+0.0 / −2.9)</small> | 107.7 <small>(+0.0 / −4.2)</small> | 134.6 <small>(+0.0 / −5.3)</small> |
+| after rule 0 | 73.3 <small>(+0.1 / −5.6)</small> | 81.0 <small>(+1.2 / −6.9)</small> | 95.4 <small>(+1.0 / −9.6)</small> | 119.8 <small>(+3.1 / −13.3)</small> |
+| after rule 1 | 73.3 <small>(+0.0 / −0.0)</small> | 80.9 <small>(+0.0 / −0.0)</small> | 95.4 <small>(+0.0 / −0.0)</small> | 119.8 <small>(+0.0 / −0.0)</small> |
+| after rule 2 | 78.8 <small>(+5.4 / −0.0)</small> | 87.9 <small>(+6.9 / −0.0)</small> | 101.5 <small>(+6.1 / −0.0)</small> | 129.3 <small>(+9.5 / −0.0)</small> |
+| after rule 3 | 77.3 <small>(+0.0 / −2.7)</small> | 86.8 <small>(+0.0 / −2.9)</small> | 100.3 <small>(+0.0 / −4.2)</small> | 126.4 <small>(+0.0 / −5.6)</small> |
 
 ## 2 · Growth: what is new, and where
 
@@ -93,11 +93,11 @@ New built-up of each period in the corrected layer, by type: **infill** inside t
 
 | period | infill | extension | leapfrog | new, total | km² a year | removed by a rule |
 |---|---:|---:|---:|---:|---:|---:|
-| 1990–2000 | 5.4 (65 %) | 1.1 (14 %) | 1.8 (21 %) | 8.2 | 0.8 | 0.0 |
-| 2000–2010 | 6.8 (53 %) | 2.2 (17 %) | 3.9 (30 %) | 12.9 | 1.3 | 0.0 |
-| 2010–2020 | 15.9 (59 %) | 7.7 (29 %) | 3.3 (12 %) | 26.8 | 2.7 | 0.0 |
-| 1990–2020 | 17.5 (37 %) | 19.5 (41 %) | 11.0 (23 %) | 48.0 | 1.6 | 0.0 |
+| 1990–2000 | 5.9 (62 %) | 1.9 (19 %) | 1.8 (19 %) | 9.5 | 1.0 | 0.0 |
+| 2000–2010 | 7.3 (54 %) | 2.3 (17 %) | 3.9 (29 %) | 13.5 | 1.3 | 0.0 |
+| 2010–2020 | 15.2 (58 %) | 7.6 (29 %) | 3.3 (13 %) | 26.1 | 2.6 | 0.0 |
+| 1990–2020 | 17.9 (36 %) | 20.3 (41 %) | 11.0 (22 %) | 49.2 | 1.6 | 0.0 |
 
-<script>window.RG = {"url":"{{ site.baseurl }}/assets/reglas/bahia_blanca/","bounds":[[-38.958159,-62.643297],[-38.333194,-61.775755]],"anios":[1990,2000,2010,2020],"gisd":{"1990":79.049636,"2000":86.839409,"2010":104.259411,"2020":130.305156},"corr":{"1990":86.760814,"2000":95.014513,"2010":107.970983,"2020":134.814067},"flujos":{"1990":{"bb":59.054469,"road":11.6048,"rem":{"oc":0.249308,"on":5.203182,"ow":0.192517,"re":0.007191,"rx":2.738171},"add":{"cd":1.01382,"fa":8.893435,"rf":6.19429},"gisd":79.049636,"corr":86.760814},"2000":{"bb":64.94963,"road":12.337919,"rem":{"oc":0.304171,"on":6.301954,"ow":0.205095,"re":0.006299,"rx":2.73434},"add":{"cd":1.03597,"fa":8.875448,"ma":0.778012,"rf":7.037533},"gisd":86.839409,"corr":95.014513},"2010":{"bb":76.294457,"road":14.960748,"rem":{"oc":0.439117,"on":8.654049,"ow":0.272528,"rx":3.638512},"add":{"cd":0.758803,"fa":8.84756,"ma":0.876187,"rf":6.233227},"gisd":104.259411,"corr":107.970983},"2020":{"bb":96.594485,"road":15.930651,"rem":{"oc":0.554338,"on":12.181998,"ow":0.312088,"re":0.001801,"rx":4.729796},"add":{"fa":8.819674,"ma":0.470668,"of":3.072502,"rf":9.926087},"gisd":130.305156,"corr":134.814067}},"periodos":["1990_2000","2000_2010","2010_2020","1990_2020"],"tip":{"1990_2000":{"inf":5.362671,"ext":1.118189,"sal":1.760736,"amb":86.633748,"sac":0},"2000_2010":{"inf":6.810764,"ext":2.241778,"sal":3.884903,"amb":94.875344,"sac":0},"2010_2020":{"inf":15.884534,"ext":7.660803,"sal":3.258301,"amb":107.812789,"sac":0},"1990_2020":{"inf":17.519666,"ext":19.459884,"sal":11.00313,"amb":86.633748,"sac":0}},"tipos":[{"k":"inf","t":"infill","c":"#1b9e77"},{"k":"ext","t":"extension","c":"#d95f02"},{"k":"sal","t":"leapfrog","c":"#7570b3"},{"k":"amb","t":"built in both years","c":"#969696"},{"k":"sac","t":"removed by a rule","c":"#000000"}],"colores":{"gisd":"#d7301f","corr":"#2166ac","bb":"#2166ac","od":"#737373","ow":"#8c510a","oc":"#dfc27d","on":"#e7298a","re":"#b2abd2","rx":"#f08a24","fa":"#6a3d9a","of":"#74c476","rf":"#2a9d8f","x":"#bdbdbd"},"nombres":{"bb":"kept as built-up","od":"road (still built-up, rule 0)","ow":"water or protected area (rule 0)","oc":"farmland, no building (rule 0)","on":"no building nearby (rule 0)","re":"edge discount (rule 1)","rx":"trimmed (rule 3)","fa":"airport (rule 0)","of":"public space, buildings today (rule 0)","rf":"open land filled (rule 2)","x":"other"},"orden_rem":["ow","oc","on","re","rx","x"],"orden_add":["fa","of","rf","x"]};</script>
+<script>window.RG = {"url":"{{ site.baseurl }}/assets/reglas/bahia_blanca/","bounds":[[-38.958159,-62.643297],[-38.333194,-61.775755]],"anios":[1990,2000,2010,2020],"gisd":{"1990":79.049636,"2000":86.839409,"2010":104.259411,"2020":130.305156},"corr":{"1990":77.407034,"2000":86.962242,"2010":100.471292,"2020":126.65028},"flujos":{"1990":{"bb":59.183168,"road":11.6048,"rem":{"oc":0.249308,"on":5.203182,"ow":0.082717,"re":0.007191,"rx":2.719272},"add":{"cd":1.094673,"nc":0.075582,"rf":5.448812},"gisd":79.049636,"corr":77.407034},"2000":{"bb":65.044193,"road":12.337919,"rem":{"oc":0.304171,"on":6.315442,"ow":0.085396,"re":0.006299,"rx":2.745987},"add":{"cd":1.22267,"ma":0.263515,"nc":1.149342,"rf":6.944603},"gisd":86.839409,"corr":86.962242},"2010":{"bb":76.433094,"road":14.960748,"rem":{"oc":0.439117,"on":8.653161,"ow":0.14293,"rx":3.63036},"add":{"cd":1.094555,"ma":0.8681,"nc":0.971671,"rf":6.143123},"gisd":104.259411,"corr":100.471292},"2020":{"bb":96.681636,"road":15.930651,"rem":{"oc":0.551638,"on":12.167648,"ow":0.178893,"re":0.001801,"rx":4.792888},"add":{"cd":0.430156,"ma":0.983539,"nc":0.0009,"of":3.073401,"rf":9.549997},"gisd":130.305156,"corr":126.65028}},"periodos":["1990_2000","2000_2010","2010_2020","1990_2020"],"tip":{"1990_2000":{"inf":5.916697,"ext":1.859259,"sal":1.765267,"amb":77.293716,"sac":0},"2000_2010":{"inf":7.304164,"ext":2.284841,"sal":3.900206,"amb":86.83494,"sac":0},"2010_2020":{"inf":15.186027,"ext":7.626118,"sal":3.328368,"amb":100.324151,"sac":0},"1990_2020":{"inf":17.900148,"ext":20.255148,"sal":11.015652,"amb":77.293716,"sac":0}},"tipos":[{"k":"inf","t":"infill","c":"#1b9e77"},{"k":"ext","t":"extension","c":"#d95f02"},{"k":"sal","t":"leapfrog","c":"#7570b3"},{"k":"amb","t":"built in both years","c":"#969696"},{"k":"sac","t":"removed by a rule","c":"#000000"}],"colores":{"gisd":"#d7301f","corr":"#2166ac","bb":"#2166ac","od":"#737373","ow":"#8c510a","oc":"#dfc27d","on":"#e7298a","re":"#b2abd2","rx":"#f08a24","fa":"#6a3d9a","of":"#74c476","rf":"#2a9d8f","nc":"#8c2d04","cd":"#b8860b","ma":"#5e3c99","mo":"#4d4d4d","x":"#bdbdbd"},"nombres":{"bb":"kept as built-up","od":"road (still built-up, rule 0)","ow":"water or protected area (rule 0)","oc":"farmland, no building (rule 0)","on":"no building nearby (rule 0)","re":"edge discount (rule 1)","rx":"trimmed (rule 3)","fa":"airport (rule 0)","nc":"core: densest census tracts","of":"public space, buildings today (rule 0)","rf":"open land filled (rule 2)","cd":"dense census tract (step 53)","ma":"built the decade before, kept (step 51, no demolitions)","mo":"gone in the next decade (step 51)","x":"other"},"orden_rem":["ow","oc","on","re","rx","mo","x"],"orden_add":["nc","fa","of","rf","cd","ma","x"]};</script>
 <script src="{{ site.baseurl }}/assets/reglas/reglas.js"></script>
 
