@@ -47,6 +47,37 @@ for y, a in W["anios"].items():
     v[f"w_ag_{y}"] = n(a["km2_agregado"], 1); v[f"w_agw_{y}"] = n(a["agregado_ve_wsf_pct"], 1)
     v[f"w_qu_{y}"] = n(a["km2_quitado"], 1); v[f"w_quw_{y}"] = n(a["quitado_ve_wsf_pct"], 1)
 
+# validacion SPOT 1990 (pasos 64 y 64b): con etiquetas, resultados; sin etiquetas, el disenio y "pendiente"
+import os
+E = pd.read_csv("outputs/spot_validacion/salta/estratos.csv")
+NP = len(pd.read_csv("outputs/spot_validacion/salta/puntos.csv"))
+disenio = (f"We drew a stratified random sample of {NP} cells of 30 m inside the Salta envelope "
+           f"({n(E.km2.sum(), 1)} km²), with five strata defined on the 1990 layers: "
+           + "; ".join(f"{r.nombre} ({n(r.km2, 1)} km²)" for r in E.itertuples())
+           + ". Each cell was labelled built or not built on SPOT-2 HRV panchromatic scenes of May and July 1990 "
+           "(10 m), co-registered to Landsat 5 with a residual error of 10–14 m, without knowing its stratum or what "
+           "either layer said. Estimates weight each stratum by its area [@stehman2014estimating; @olofsson2014good].")
+if os.path.exists("paper/resultados/spot.json"):
+    S = json.load(open("paper/resultados/spot.json", encoding="utf-8"))
+    pc = lambda x: n(100 * x, 1)
+    cg, cc = S["capas"]["gisd30"], S["capas"]["corregido"]
+    est = {r["estrato"]: r for r in S["estratos"]}
+    quien = ", ".join(S["etiquetador"]) or "not recorded"
+    v["spot_texto"] = (disenio + f" Labeller: {quien}. {S['n_excluidos']} of {S['n_muestra']} cells were left out as "
+        "undecidable.\n\n"
+        "| Salta, 1990 | GISD30 as published | Corrected |\n|---|---:|---:|\n"
+        f"| Overall accuracy (%) | {pc(cg['exactitud_global'])} ± {pc(cg['exactitud_global_se'])} | {pc(cc['exactitud_global'])} ± {pc(cc['exactitud_global_se'])} |\n"
+        f"| User's accuracy, built (%) | {pc(cg['usuario_construido'])} ± {pc(cg['usuario_construido_se'])} | {pc(cc['usuario_construido'])} ± {pc(cc['usuario_construido_se'])} |\n"
+        f"| Producer's accuracy, built (%) | {pc(cg['productor_construido'])} ± {pc(cg['productor_construido_se'])} | {pc(cc['productor_construido'])} ± {pc(cc['productor_construido_se'])} |\n"
+        f"| Built-up area in the map, km² | {n(cg['km2_mapa'], 1)} | {n(cc['km2_mapa'], 1)} |\n\n"
+        f"The reference built-up area estimated from the sample is {n(S['ref_construido_km2'], 1)} ± "
+        f"{n(S['ref_construido_km2_se'], 1)} km² (± one standard error). Of the cells the correction added, "
+        f"{n(est[2]['pct_construido'], 0)} % were built on SPOT ({est[2]['n_construido']} of {est[2]['n']}); of the cells it "
+        f"removed, {n(est[3]['pct_construido'], 0)} % were ({est[3]['n_construido']} of {est[3]['n']}).")
+else:
+    v["spot_texto"] = (disenio + " *Labelling in progress: results will be filled in from the labelled sample "
+                       "(steps 64 and 64b).*")
+
 s = open("paper/articulo/PAPER_borrador.template.md", encoding="utf-8").read()
 falta = sorted(set(re.findall(r"\{(\w+)\}", s)) - set(v))
 if falta:

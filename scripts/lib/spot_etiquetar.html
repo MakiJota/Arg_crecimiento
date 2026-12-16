@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SPOT 1990 · label the sample</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1d2330; }
+  header { background: #0f2747; color: #fff; padding: 10px 18px; }
+  header b { font-size: 17px; }
+  main { max-width: 820px; margin: 14px auto; padding: 0 12px; }
+  .def { background: #fff; border: 1px solid #dde2ea; border-radius: 6px; padding: 10px 14px; font-size: 14px; }
+  .chip { margin: 12px 0 6px; text-align: center; }
+  .chip img { max-width: 100%; image-rendering: pixelated; border: 1px solid #ccd; }
+  .cap { display: flex; justify-content: space-between; font-size: 13px; color: #556; width: 738px; max-width: 100%; margin: 0 auto; }
+  .bot { display: flex; gap: 10px; justify-content: center; margin: 12px 0; }
+  button { font: inherit; padding: 9px 18px; border-radius: 6px; border: 1px solid #9aa6b8; background: #fff; cursor: pointer; }
+  button.sel { background: #0f2747; color: #fff; border-color: #0f2747; }
+  .nav { display: flex; justify-content: space-between; align-items: center; }
+  .barra { height: 6px; background: #dde2ea; border-radius: 3px; margin: 8px 0; }
+  .barra div { height: 6px; background: #257de0; border-radius: 3px; }
+  kbd { border: 1px solid #aab; border-radius: 3px; padding: 0 4px; font-size: 12px; background: #fff; }
+</style>
+</head>
+<body>
+<header><b>SPOT 1990 (10 m) · Salta · label the sample</b><br>
+<span style="font-size:13px">Blind labelling: the page does not show what GISD30 or the corrected layer say about each point.</span></header>
+<main>
+  <div class="def"><b>Question:</b> in 1990, is the 30 m cell inside the red square <b>built</b>?<br>
+  <b>Built</b> = at least half of the cell is impervious: roofs, paved yards or parking, paved or dirt streets that are
+  part of a built-up block. <b>Not built</b> = fields, bare soil, scrub, trees, parks, water, riverbeds, or empty lots.
+  <b>Unsure</b> = the image does not let you decide (cloud, shadow, mixed cell at the edge of a block).<br>
+  Left: context, 1.2 km wide. Right: detail, 300 m wide. Keys: <kbd>b</kbd> built, <kbd>n</kbd> not built,
+  <kbd>u</kbd> unsure, <kbd>←</kbd>/<kbd>→</kbd> move.</div>
+  <div class="barra"><div id="prog"></div></div>
+  <div class="nav"><button id="ant">← Previous</button><span id="pos"></span><button id="sig">Next →</button></div>
+  <div class="chip"><img id="img" alt="SPOT chip"></div>
+  <div class="cap"><span>context 1.2 km</span><span>detail 300 m · red = the 30 m cell</span></div>
+  <div class="bot">
+    <button data-v="built">Built (b)</button><button data-v="not built">Not built (n)</button><button data-v="unsure">Unsure (u)</button>
+  </div>
+  <div class="nav"><span id="cuenta"></span><span><button id="pend">Go to next unlabelled</button>
+    <button id="exp">Export etiquetas.csv</button></span></div>
+  <p style="font-size:13px;color:#556">Labels are kept in this browser as you go. When finished, export the CSV and
+  save it as <code>outputs/spot_validacion/salta/etiquetas.csv</code>. Add your name in the box so the file records who labelled.</p>
+  <p>Labeller: <input id="quien" size="24"></p>
+</main>
+<script>
+const IDS = __IDS__;
+const K = "spot_salta_1990_v1";
+const L = JSON.parse(localStorage.getItem(K) || "{}");
+let i = 0;
+const $ = id => document.getElementById(id);
+$("quien").value = localStorage.getItem(K + "_quien") || "";
+$("quien").oninput = e => localStorage.setItem(K + "_quien", e.target.value);
+function ver() {
+  const id = IDS[i];
+  $("img").src = `chips/${id}.png`;
+  $("pos").textContent = `${id} · ${i + 1} of ${IDS.length}`;
+  document.querySelectorAll("button[data-v]").forEach(b => b.classList.toggle("sel", L[id] === b.dataset.v));
+  const n = IDS.filter(x => L[x]).length;
+  $("cuenta").textContent = `${n} of ${IDS.length} labelled`;
+  $("prog").style.width = (100 * n / IDS.length) + "%";
+}
+function poner(v) { L[IDS[i]] = v; localStorage.setItem(K, JSON.stringify(L)); if (i < IDS.length - 1) i++; ver(); }
+document.querySelectorAll("button[data-v]").forEach(b => b.onclick = () => poner(b.dataset.v));
+$("ant").onclick = () => { if (i > 0) i--; ver(); };
+$("sig").onclick = () => { if (i < IDS.length - 1) i++; ver(); };
+$("pend").onclick = () => { const j = IDS.findIndex(x => !L[x]); if (j >= 0) { i = j; ver(); } };
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "b") poner("built"); else if (e.key === "n") poner("not built"); else if (e.key === "u") poner("unsure");
+  else if (e.key === "ArrowLeft") $("ant").click(); else if (e.key === "ArrowRight") $("sig").click();
+});
+$("exp").onclick = () => {
+  const q = ($("quien").value || "").replace(/[",\n]/g, " ");
+  const txt = "id,etiqueta,etiquetador\n" + IDS.map(x => `${x},${L[x] || ""},${q}`).join("\n") + "\n";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv" }));
+  a.download = "etiquetas.csv"; a.click();
+};
+ver();
+</script>
+</body>
+</html>

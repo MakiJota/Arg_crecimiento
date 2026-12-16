@@ -228,6 +228,10 @@ less new built-up than either GISD30 layer, and the comparison does not discrimi
 
 ![Density with three built-up layers](../resultados/fig_wsf_densidad.png)
 
+### 5.5 Validation against SPOT 1990
+
+{spot_texto}
+
 ## 6. Discussion
 
 *Draft notes to expand.*
@@ -240,8 +244,8 @@ less new built-up than either GISD30 layer, and the comparison does not discrimi
   area; (b) reporting the result without the census step; (c) independent validation (below). *To do.*
 - **Validation.** WSF Evolution (Section 5.4) supports the level and trajectory of the corrected layer to 2010 but
   is itself a model; it says nothing about 2020 and cannot settle disagreements. Rules were tuned visually and applied
-  unchanged to all agglomerations. An independent check against
-  SPOT 1990 (10 m) is in progress for Salta; a stratified, hand-labelled sample in at least three agglomerations is
+  unchanged to all agglomerations. Section 5.5 reports an independent check
+  against SPOT 1990 (10 m) in Salta; the same design in at least two more agglomerations, one arid and one humid, is
   needed before submission.
 - **Known limitation: backdating by the census step.** Most pixels the census step adds to 1990 are not marked by GISD30
   until 2010 or later; a stricter rule (require GISD30 itself to see the pixel by the next decade) is being tested.
