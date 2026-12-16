@@ -112,7 +112,7 @@ rep("  if (st.m === \"reg\") ponerReglasIzq();\n", "  if (st.m === \"reg\") { po
 H = r'''
 // ================= corrida H precalculada (57c_visor_h_html.py): estas funciones reemplazan a las del motor =================
 const DATOS_H = "datos_h/";
-map.createPane("wsf").style.zIndex = 406; map.getPane("wsf").style.pointerEvents = "none";
+map.createPane("wsf").style.zIndex = 415; map.getPane("wsf").style.pointerEvents = "none";
 let IH = null;
 const PRE = {};
 // etapa (0-4) en la que cambia cada clase: regla 0 (y nucleo), 1, 2, y 3 + pasos 53 y 51
