@@ -10,9 +10,8 @@ Archivos:
   no leer con autodetección de tipos.
   - Identidad: `cod, aglomerado, aglomerado_nombre, prov, prov_nombre, km2`.
   - Censo (90 = 1991, 00 = 2001, 10 = 2010, 20 = 2022): `pop_*` personas, `homes_*` viviendas,
-    `hh_*` hogares. **`hh_10` está vacío**: los hogares 2010 por radio vienen del REDATAM
-    (`censo2010_redatam_html.tar.gz`, OneDrive `5_fuentes_crudas`), que no estaba en la máquina
-    donde se armó. Se completa corriendo el paso 59 con `--redatam2010 <ruta>`.
+    `hh_*` hogares. Los hogares 2010 vienen del cuestionario básico de REDATAM (CPV2010B), bajados
+    con `scripts/gd_3_bajar_censo2010.py` y leídos por el paso 59 con `--redatam2010`.
   - Calidad del pase de cada censo anterior al radio 2022: `wmax_*`, `nfuen_*`, `exacto_*`,
     `tipo_*` (igual / subdivision / agregacion / mixto). En `subdivision` y `mixto` el valor del
     radio es una estimación por área; los totales por aglomerado son exactos.
