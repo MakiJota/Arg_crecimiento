@@ -102,12 +102,17 @@ rep("INDICE.ciudades = TODAS.filter(c => !TODAS.some(o => base(o) === base(c) &&
     "INDICE.ciudades = TODAS.filter(c => IH.aglos[c.slug]);")
 rep("  leerHash();\n  await cargarVersiones();\n", "  leerHash();\n  st.ver = \"\";\n  await cargarVersiones();\n  st.ver = \"\";\n")
 rep("  armarReglas(); marcarPreset();\n", "  armarReglas(); marcarPreset(); bloquearReglas();\n"
-    "  $(\"gisd-rojo\").onchange = e => { st.gisdRojo = e.target.checked; pintarGisd(); guardarHash(); };\n")
+    "  $(\"gisd-rojo\").onchange = e => { st.gisdRojo = e.target.checked; pintarGisd(); guardarHash(); };\n"
+    "  $(\"wsf-amar\").onchange = e => { st.wsfOn = e.target.checked; pintarWsf(); };\n")
+rep('<input type="checkbox" id="gisd-rojo"> GISD30 original (red)</label></div>',
+    '<input type="checkbox" id="gisd-rojo"> GISD30 original (red)</label></div>\n'
+    '      <div class="f-it"><label title="WSF Evolution (DLR, 30 m, Landsat, 1985-2015), built-up by the selected year; 2020 shows 2015, its last year (step 57e)"><input type="checkbox" id="wsf-amar"> WSF Evolution (yellow)</label></div>')
 rep("  if (st.m === \"reg\") ponerReglasIzq();\n", "  if (st.m === \"reg\") { ponerReglasIzq(); bloquearReglas(); }\n")
 
 H = r'''
 // ================= corrida H precalculada (57c_visor_h_html.py): estas funciones reemplazan a las del motor =================
 const DATOS_H = "datos_h/";
+map.createPane("wsf").style.zIndex = 406; map.getPane("wsf").style.pointerEvents = "none";
 let IH = null;
 const PRE = {};
 // etapa (0-4) en la que cambia cada clase: regla 0 (y nucleo), 1, 2, y 3 + pasos 53 y 51
@@ -195,8 +200,34 @@ function pintarMBcaja() {
   if (cajaMBP) { map.removeLayer(cajaMBP); cajaMBP = null; }
   if (ver) cajaMBP = L.rectangle(a.mbp_lim, { pane: "mapbiomas", interactive: false, color: MB_COL, weight: 1.5, dashArray: "2 5", fill: false }).addTo(map);
 }
+const WSF_IMG = {};
+let capaW = null, capaWclave = null;
+async function pintarWsf() {
+  // WSF Evolution (paso 57e): R = bits 1 1990, 2 2000, 4 2010, 8 2015; el anio 2020 muestra 2015
+  const a = IH && IH.aglos[st.slug], c = ciudad();
+  const x = $("wsf-amar"); if (x) { x.checked = !!st.wsfOn; x.disabled = !(a && a.wsf && a.wsf.length); }
+  const bit = { 1990: 1, 2000: 2, 2010: 4, 2020: 8 }[st.anio];
+  const clave = st.wsfOn && a && a.wsf && a.wsf.length && bit ? st.slug + st.anio : null;
+  if (clave === capaWclave) return;
+  if (capaW) { map.removeLayer(capaW); capaW = null; }
+  capaWclave = clave; if (!clave) return;
+  const slug = st.slug;
+  if (!WSF_IMG[slug]) {
+    WSF_IMG[slug] = await new Promise((ok, mal) => { const im = new Image(); im.onload = () => {
+      const k = document.createElement("canvas"); k.width = im.width; k.height = im.height;
+      const g = k.getContext("2d"); g.drawImage(im, 0, 0); ok(g.getImageData(0, 0, im.width, im.height)); };
+      im.onerror = mal; im.src = `${DATOS_H}${slug}/wsf.png`; });
+  }
+  if (capaWclave !== clave) return;
+  const D = WSF_IMG[slug], lz = document.createElement("canvas"); lz.width = D.width; lz.height = D.height; lz.className = "pixelado";
+  const cx = lz.getContext("2d"), img = cx.createImageData(D.width, D.height), d = img.data, v = D.data;
+  for (let j = 0; j < v.length; j += 4) if (v[j] & bit) { d[j] = 255; d[j + 1] = 214; d[j + 2] = 0; d[j + 3] = 255; }
+  cx.putImageData(img, 0, 0);
+  capaW = L.svgOverlay(lz, c.limites, { pane: "wsf", interactive: false, opacity: 0.8 }).addTo(map);
+}
 let lienzoG = null, capaGH = null, capaGHclave = null;
 function pintarGisd() {
+  pintarWsf();
   // GISD30 tal como viene (estado al empezar de la corrida), en rojo, con su casilla
   const c = ciudad(), P = st.gisdRojo ? PRE[st.slug + st.anio] : null, clave = P ? st.slug + st.anio : null;
   const x = $("gisd-rojo"); if (x) { x.checked = !!st.gisdRojo; x.disabled = false; }
