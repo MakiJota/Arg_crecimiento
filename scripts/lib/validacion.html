@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SPOT validation · labelling</title>
+<link rel="stylesheet" href="/lib/leaflet.css">
+<script src="/lib/leaflet.js"></script>
+<style>
+  :root { --ink:#1d232b; --ink2:#5b6672; --line:#d9dee4; --bg:#f6f7f9; --card:#fff;
+          --built:#1d232b; --notb:#ffffff; --uns:#d98e04; --sel:#257de0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; gap:14px; align-items:center; flex-wrap:wrap; padding:10px 16px; background:var(--card); border-bottom:1px solid var(--line); }
+  header h1 { font-size:15px; margin:0 8px 0 0; }
+  select, input[type=text] { font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .prog { display:flex; align-items:center; gap:8px; color:var(--ink2); }
+  .bar { width:180px; height:8px; background:#e8ebef; border-radius:4px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--sel); }
+  main { display:grid; grid-template-columns:230px 1fr; height:calc(100vh - 56px); }
+  #lista { overflow:auto; border-right:1px solid var(--line); background:var(--card); }
+  #lista div { display:flex; justify-content:space-between; align-items:center; padding:5px 12px; cursor:pointer; border-bottom:1px solid #f0f2f4; font-variant-numeric:tabular-nums; }
+  #lista div:hover { background:#f1f4f8; }
+  #lista div.act { background:#e6f0fc; font-weight:600; }
+  #lista .tabs { position:sticky; top:0; z-index:2; background:var(--card); padding:6px 8px; gap:4px; cursor:default; }
+  #lista .tabs button { flex:1; padding:3px 4px; font-size:12px; }
+  #lista .tabs button.on { background:#2b6cb0; color:#fff; }
+  #lista .pol small { color:#666; } #lista .pol .x { border:none; background:none; color:#b00; cursor:pointer; font-size:14px; padding:0 2px; }
+  .dot { width:12px; height:12px; border-radius:50%; border:2px solid var(--ink2); flex:none; }
+  .dot.built { background:var(--built); border-color:var(--built); }
+  .dot.notbuilt { background:var(--notb); border-color:var(--ink); }
+  .dot.unsure { background:var(--uns); border-color:var(--uns); }
+  .dot.none { border-color:#c3cad2; }
+  #panel { overflow:auto; padding:14px 18px; }
+  .fila { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start; }
+  figure { margin:0; position:relative; background:#000; border-radius:6px; overflow:hidden; }
+  figure img { display:block; width:480px; height:480px; image-rendering:pixelated; }
+  figure svg { position:absolute; top:0; left:0; width:480px; height:480px; pointer-events:none; }
+  figure svg.dib.on { pointer-events:auto; cursor:crosshair; }
+  #polyCtrl button.on { background:#7a3cc8; color:#fff; }
+  #pInfo { font-size:12px; color:#555; }
+  #modelo { margin-top:10px; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:8px 12px; font-size:13px; }
+  #modelo table { border-collapse:collapse; margin:6px 0; } #modelo th, #modelo td { border-bottom:1px solid #e3e6ea; padding:3px 8px; text-align:right; }
+  #modelo th:first-child, #modelo td:first-child { text-align:left; } #modelo tr.esta td { background:#fff6d6; font-weight:600; }
+  figcaption { position:absolute; left:8px; top:6px; color:#fff; font-size:12px; text-shadow:0 0 3px #000; }
+  .ctrl { display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin:10px 0; color:var(--ink2); }
+  .ctrl label { display:flex; gap:6px; align-items:center; }
+  .btns { display:flex; gap:10px; margin:6px 0 10px; }
+  .btns button { font:inherit; font-weight:600; padding:10px 18px; border-radius:8px; border:2px solid var(--ink); background:#fff; cursor:pointer; min-width:140px; }
+  .btns button.on { outline:3px solid var(--sel); outline-offset:2px; }
+  .btns button[data-e="built"] { background:var(--built); color:#fff; }
+  .btns button[data-e="unsure"] { border-color:var(--uns); color:#7a4f00; }
+  .btns kbd { font:12px ui-monospace, monospace; opacity:.75; margin-left:6px; }
+  .nav button.fuerte { background:var(--sel); color:#fff; border-color:var(--sel); font-weight:600; }
+  .nav button, .fechas button { font:inherit; padding:5px 10px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  .fechas button.on { border-color:var(--sel); color:var(--sel); font-weight:600; }
+  #nota { width:480px; }
+  #estado { color:var(--ink2); min-height:20px; }
+  #estado.err { color:#c0392b; font-weight:600; }
+  .def { max-width:980px; color:var(--ink2); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin-top:12px; }
+  #stats { max-width:980px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin-top:10px; }
+  #stats h3 { margin:0 0 6px; font-size:14px; }
+  #stats table { border-collapse:collapse; margin:6px 0 10px; font-variant-numeric:tabular-nums; }
+  #stats th, #stats td { padding:3px 12px 3px 0; text-align:right; border-bottom:1px solid #eef0f3; }
+  #stats th:first-child, #stats td:first-child { text-align:left; }
+  #stats .nota { color:var(--ink2); font-size:12.5px; }
+  #stats p { margin:8px 0 4px; }
+  #stats summary { cursor:pointer; margin-top:6px; }
+  #mapa { width:100%; height:620px; border-radius:6px; margin-top:8px; background:#111; }
+  .mctrl { display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-top:10px; color:var(--ink2); font-size:13px; }
+  .ley { display:inline-flex; align-items:center; gap:5px; }
+  .ley i { width:11px; height:11px; border-radius:50%; display:inline-block; border:1.5px solid #fff; box-shadow:0 0 0 1px #555; }
+  .hist { color:var(--ink2); font-size:12px; margin-top:6px; }
+  .vacio { padding:40px; color:var(--ink2); }
+</style>
+</head>
+<body>
+<header>
+  <h1>SPOT validation</h1>
+  <label>Year <select id="selA"></select></label>
+  <label>Agglomeration <select id="sel"></select></label>
+  <label>Show <select id="filtro">
+    <option value="todos">all points</option><option value="sin">unlabelled</option>
+    <option value="unsure">unsure</option><option value="hechos">labelled</option></select></label>
+  <div class="prog"><div class="bar"><i id="barra" style="width:0"></i></div><span id="cuenta"></span></div>
+</header>
+<main>
+  <div id="lista"></div>
+  <div id="panel"><div class="vacio" id="vacio">Loading…</div>
+    <div id="trabajo" hidden>
+      <div class="ctrl">
+        <strong id="pid"></strong>
+        <span class="fechas" id="fechas"></span>
+        <label>Context view <input type="range" id="ancho" min="0" max="4" step="1" value="0"> <b id="anchoTxt">1.2 km</b></label>
+        <label>Brightness <input type="range" id="brillo" min="50" max="200" value="100"></label>
+        <label>Contrast <input type="range" id="contraste" min="50" max="250" value="100"></label>
+      </div>
+      <div class="fila">
+        <figure><img id="img1" alt="SPOT context"><svg id="svg1" viewBox="0 0 480 480"></svg><svg id="dib1" class="dib" viewBox="0 0 480 480"></svg><figcaption id="cap1"></figcaption></figure>
+        <figure><img id="img2" alt="SPOT detail"><svg id="svg2" viewBox="0 0 480 480"></svg><figcaption id="cap2"></figcaption></figure>
+      </div>
+      <div class="ctrl" id="polyCtrl" title="Training polygons: drawn on the LEFT image at the context zoom chosen. Every 30 m cell inside becomes a training example for the model. They never count in the accuracy or km² figures (those use only the random points).">
+        <strong>Training polygon</strong>
+        <button id="pDraw">✎ Draw on left image <kbd>D</kbd></button>
+        <button id="pBuilt" disabled>Polygon = built <kbd>B</kbd></button>
+        <button id="pNot" disabled>Polygon = not built <kbd>N</kbd></button>
+        <button id="pCancel" disabled>cancel <kbd>Esc</kbd></button>
+        <button id="pUndo">undo last polygon</button>
+        <span id="pInfo"></span>
+      </div>
+      <div class="btns">
+        <button data-e="built">Built<kbd>B</kbd></button>
+        <button data-e="not built">Not built<kbd>N</kbd></button>
+        <button data-e="unsure">Unsure<kbd>U</kbd></button>
+      </div>
+      <div class="ctrl">
+        <input type="text" id="nota" placeholder="note (optional, saved with the label)">
+        <span class="nav"><button id="ant">← previous</button> <button id="sig">next →</button> <button id="borrar">clear label</button>
+          <button id="guardar" class="fuerte">Save</button> <button id="sigcaso">next agglomeration · year ⇥</button>
+          <button id="ampliar">+100 points for this year</button>
+          <button id="ampliarLejos" title="Points only where neither layer sees built-up: 60 within 1 km of the corrected built-up, 40 beyond. These areas are large, so they carry almost all the uncertainty of the built-up km² estimate.">+100 near &amp; far points</button>
+          <button id="modeloBtn" title="Quick test of the logistic regression with ALL labels and polygons of all cities (about half a minute). Each city is scored by a model that never saw it.">▶ test the model</button>
+          <label title="How sure the model must be to call a cell built. Higher = fewer cells wrongly called built, more real built-up missed.">bar for built
+            <select id="umbral"><option value="0.5">0.5</option><option value="0.6">0.6</option><option value="0.7">0.7</option><option value="0.8">0.8</option></select></label>
+          <button id="mapaBtn" title="Same test, then rebuilds the ML layer of the viewer (final_rules_h.html) for every labelled city and year with all labels and polygons (1–3 minutes). Reload the viewer afterwards.">▶ update ML map</button>
+          <button id="borrarSin" title="Remove this year's points that have no label from the sample (kept in a backup table). The estimates already leave unlabelled points out, so they do not change.">delete unlabelled points</button></span>
+        <label><input type="checkbox" id="avanzar" checked> jump to next unlabelled after labelling</label>
+      </div>
+      <div id="estado"></div>
+      <div id="stats" hidden></div>
+      <div id="modelo" hidden></div>
+      <div class="hist" id="hist"></div>
+      <div class="def"><strong>Built</strong> = at least half of the red 30 m cell is impervious in this image: roofs, paving,
+        or streets that are part of a built-up block. Bare soil, crops, grass, trees, water and isolated dirt tracks are
+        <strong>not built</strong>. If the image is unclear (cloud, shadow, haze, edge of scene) use <strong>unsure</strong>.
+        The page does not show what GISD30 or the correction say. Every label is saved at once. Save (or Ctrl+S) also stores an edited note, refreshes the CSV copy and shows the results so far; you can close and come back.</div>
+    </div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let aglos = [], cur = null, puntos = [], vis = [], i = 0, fecha = "";
+const clase = e => e === "built" ? "built" : e === "not built" ? "notbuilt" : e === "unsure" ? "unsure" : "none";
+
+async function api(u, o) {
+  const r = await fetch(u, o);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+async function cargarAglos() {
+  aglos = await api("/api/aglos");
+  if (!aglos.length) { $("vacio").textContent = "No samples yet. Run: python scripts/65_validacion.py muestra --slug <slug> --anio <year>"; return; }
+  const prev = localStorage.getItem("val_sel");
+  const anios = [...new Set(aglos.map(a => a.anio))].sort();
+  $("selA").innerHTML = `<option value="">all years</option>` + anios.map(y => `<option value="${y}">${y}</option>`).join("");
+  let k = aglos.findIndex(a => `${a.slug}|${a.anio}` === prev); if (k < 0) k = 0;
+  const ya = localStorage.getItem("val_anio");
+  $("selA").value = ya !== null && (ya === "" || anios.includes(+ya)) && (ya === "" || +ya === aglos[k].anio) ? ya : String(aglos[k].anio);
+  llenarSel(); $("sel").value = k;
+  await abrir();
+}
+// lista de aglomerados del anio elegido (value = posicion en aglos)
+function enAnio(a) { const y = $("selA").value; return !y || a.anio === +y; }
+function llenarSel() {
+  const y = $("selA").value;
+  $("sel").innerHTML = aglos.map((a, k) => enAnio(a)
+    ? `<option value="${k}">${a.nombre}${y ? "" : " · " + a.anio} (${a.etiquetados}/${a.n})</option>` : "").join("");
+}
+async function abrir() {
+  cur = aglos[+$("sel").value];
+  localStorage.setItem("val_sel", `${cur.slug}|${cur.anio}`);
+  puntos = await api(`/api/puntos?slug=${cur.slug}&anio=${cur.anio}`);
+  filtrar(); cargarPoligonos();
+  const ult = localStorage.getItem(`val_pos_${cur.slug}_${cur.anio}`);
+  let k = vis.findIndex(p => p.id === ult);
+  if (k < 0) k = Math.max(0, vis.findIndex(p => !p.etiqueta));
+  ir(k);
+}
+function filtrar() {
+  const f = $("filtro").value;
+  vis = puntos.filter(p => f === "todos" || (f === "sin" && !p.etiqueta) || (f === "unsure" && p.etiqueta === "unsure")
+                           || (f === "hechos" && p.etiqueta));
+  pintarLista(); contar();
+}
+let vistaLista = "pts", POLS = [];
+function pintarLista() {
+  const tabs = `<div class="tabs"><button data-v="pts" class="${vistaLista === "pts" ? "on" : ""}">Points (${vis.length})</button>` +
+    `<button data-v="pol" class="${vistaLista === "pol" ? "on" : ""}">Polygons (${POLS.length})</button></div>`;
+  if (vistaLista === "pts") {
+    $("lista").innerHTML = tabs + vis.map((p, k) => `<div data-k="${k}" class="${k === i ? "act" : ""}"><span>${p.id}</span><span class="dot ${clase(p.etiqueta)}" title="${p.etiqueta || "unlabelled"}"></span></div>`).join("");
+    $("lista").querySelectorAll("div[data-k]").forEach(d => d.onclick = () => ir(+d.dataset.k));
+  } else {
+    $("lista").innerHTML = tabs + (POLS.length ? POLS.map(q => `<div class="pol" data-p="${q.id}" title="Click: open the point it was drawn from">` +
+      `<span>#${q.id} <span class="dot ${clase(q.etiqueta)}"></span> ${q.etiqueta}<br><small>${q.celdas} cells · ${q.puntos} pt${q.puntos === 1 ? "" : "s"} · ${q.cuando.slice(5, 16).replace("T", " ")}</small></span>` +
+      `<button class="x" data-del="${q.id}" title="Delete this polygon (its points go back to their previous label)">✕</button></div>`).join("")
+      : `<div style="cursor:default;color:#666">No polygons yet in ${cur.nombre} · ${cur.anio}. Press D on a point to draw one.</div>`);
+    $("lista").querySelectorAll("div[data-p]").forEach(d => d.onclick = ev => {
+      if (ev.target.dataset.del) return;
+      const q = POLS.find(x => x.id === +d.dataset.p); if (!q) return;
+      if ($("filtro").value !== "todos") { $("filtro").value = "todos"; filtrar(); }
+      const k = vis.findIndex(p => p.id === q.punto); if (k >= 0) ir(k);
+    });
+    $("lista").querySelectorAll("button[data-del]").forEach(b => b.onclick = () => borrarPoligono(+b.dataset.del));
+  }
+  $("lista").querySelectorAll(".tabs button").forEach(b => b.onclick = () => { vistaLista = b.dataset.v; pintarLista(); });
+}
+async function borrarPoligono(id) {
+  if (!confirm(`Delete training polygon #${id}? Sample points it labelled go back to their previous label.`)) return;
+  try {
+    const r = await api("/api/poligono_borrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: cur.slug, anio: cur.anio, id }) });
+    POLS = r.lista;
+    aplicarPuntos(r.puntos.map(q => ({ id: q.id, etiqueta: q.etiqueta, nota: `undo polygon #${id}` })), "");
+    await pintarGuardados(); infoPoligonos(r.resumen, `Polygon #${id} deleted` + (r.puntos.length ? `, ${r.puntos.length} point(s) back to their previous label.` : "."));
+    pintarLista();
+  } catch (e) { $("estado").className = "err"; $("estado").textContent = "Polygon NOT deleted: " + e.message; }
+}
+function contar() {
+  const n = puntos.length, h = puntos.filter(p => p.etiqueta).length, u = puntos.filter(p => p.etiqueta === "unsure").length;
+  $("cuenta").textContent = `${h} of ${n} labelled · ${u} unsure`;
+  $("barra").style.width = n ? `${100 * h / n}%` : "0";
+  const o = $("sel").selectedOptions[0]; if (o) o.textContent = `${cur.nombre}${$("selA").value ? "" : " · " + cur.anio} (${h}/${n})`;
+  cur.etiquetados = h;
+}
+function marco(svg, lado, dx = 0, dy = 0) {
+  // centro exacto de la celda de 30 m: el chip esta centrado en el pixel SPOT de 10 m que la contiene
+  const c = 30 / lado * 480, m = 240 + dx / lado * 480, mY = 240 - dy / lado * 480;
+  const s = Math.max(c, 7);
+  svg.innerHTML = `<rect x="${m - s / 2}" y="${mY - s / 2}" width="${s}" height="${s}" fill="none" stroke="#ff2828" stroke-width="2"/>` +
+    (c < 14 ? `<g stroke="#ff2828" stroke-width="1.5"><line x1="${m}" y1="${mY - s / 2 - 22}" x2="${m}" y2="${mY - s / 2 - 6}"/><line x1="${m}" y1="${mY + s / 2 + 6}" x2="${m}" y2="${mY + s / 2 + 22}"/><line x1="${m - s / 2 - 22}" y1="${mY}" x2="${m - s / 2 - 6}" y2="${mY}"/><line x1="${m + s / 2 + 6}" y1="${mY}" x2="${m + s / 2 + 22}" y2="${mY}"/></g>` : "");
+}
+async function imagen(img, svg, cap, lado, p) {
+  img.removeAttribute("src");
+  if (img.id === "img1") { cancelarDibujo(); $("dib1").innerHTML = ""; }
+  img.dataset.lado = lado; img.dataset.fecha = fecha; img.dataset.punto = p.id;
+  const r = await fetch(`/api/chip?slug=${cur.slug}&id=${p.id}&lado=${lado}&fecha=${encodeURIComponent(fecha)}&v=2`);
+  if (!r.ok) { cap.textContent = "no image"; return; }
+  const n = Math.round(lado / 10) | 1, ladoReal = n * 10;
+  img.src = URL.createObjectURL(await r.blob());
+  const [dx, dy] = (r.headers.get("X-Desvio") || "0,0").split(",").map(Number);
+  marco(svg, ladoReal, dx, dy);
+  if (img.id === "img1") pintarGuardados();
+  cap.textContent = `${ladoReal >= 1000 ? (ladoReal / 1000).toFixed(1) + " km" : ladoReal + " m"} · SPOT ${r.headers.get("X-Fecha") || ""}`;
+}
+function ir(k) {
+  if (vis.length && k >= vis.length) return siguienteCaso(true);
+  if (!vis.length) { $("trabajo").hidden = true; $("vacio").hidden = false; $("vacio").textContent = "No points in this view."; return; }
+  i = Math.min(Math.max(k, 0), vis.length - 1);
+  const p = vis[i];
+  localStorage.setItem(`val_pos_${cur.slug}_${cur.anio}`, p.id);
+  $("trabajo").hidden = false; $("vacio").hidden = true;
+  $("pid").textContent = `${p.id}  (${i + 1} of ${vis.length})`;
+  if (!p.fuentes.includes(fecha)) fecha = p.fuentes[0] || "";
+  $("fechas").innerHTML = p.fuentes.length > 1 ? "SPOT date: " + p.fuentes.map(f => `<button class="${f === fecha ? "on" : ""}" data-f="${f}">${f}</button>`).join(" ") : "";
+  $("fechas").querySelectorAll("button").forEach(b => b.onclick = () => { fecha = b.dataset.f; ir(i); });
+  $("nota").value = p.nota || "";
+  document.querySelectorAll(".btns button").forEach(b => b.classList.toggle("on", b.dataset.e === p.etiqueta));
+  $("hist").textContent = p.historial.length ? "History: " + p.historial.map(h => `${h.etiqueta || "cleared"} (${h.etiquetador || "?"}, ${h.cuando})`).join(" → ") : "";
+  imagen($("img1"), $("svg1"), $("cap1"), LADOS[+$("ancho").value], p);
+  imagen($("img2"), $("svg2"), $("cap2"), 300, p);
+  pintarLista();
+  const a = $("lista").querySelector(".act"); if (a) a.scrollIntoView({ block: "nearest" });
+}
+async function etiquetar(e, quedarse) {
+  const p = vis[i]; if (!p) return;
+  const quien = localStorage.getItem("val_quien") || "JC";
+  try {
+    const r = await api("/api/etiqueta", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug: cur.slug, id: p.id, etiqueta: e, nota: $("nota").value, etiquetador: quien, fecha_spot: fecha }) });
+    p.historial.push({ etiqueta: e || null, etiquetador: quien, cuando: r.cuando });
+    p.etiqueta = e || null; p.nota = $("nota").value; p.cuando = r.cuando;
+    $("estado").className = ""; $("estado").textContent = `Saved ${p.id}: ${e || "label cleared"} · ${r.cuando}`;
+    contar();
+    if (e && !quedarse && $("avanzar").checked) {
+      const sig = vis.findIndex((q, k) => k > i && !q.etiqueta);
+      const k = sig >= 0 ? sig : vis.findIndex(q => !q.etiqueta);
+      if (k >= 0) return ir(k);
+    }
+    ir(i);
+  } catch (err) { $("estado").className = "err"; $("estado").textContent = "NOT saved: " + err.message + " · if the tool's server stopped, double-click Rpipe/validar.bat again"; }
+}
+async function siguienteCaso(alFinal) {
+  const k0 = +$("sel").value;
+  let k = k0 + 1; while (k < aglos.length && !enAnio(aglos[k])) k++;
+  if (k >= aglos.length) { $("estado").className = ""; $("estado").textContent = "This is the last agglomeration" + ($("selA").value ? " for " + $("selA").value : " · year") + "."; return; }
+  const sin = puntos.filter(p => !p.etiqueta).length;
+  if (alFinal && !confirm(`End of ${cur.nombre} · ${cur.anio}` + (sin ? ` (${sin} still unlabelled)` : "") + `. Go to ${aglos[k].nombre} · ${aglos[k].anio}?`)) return;
+  $("sel").value = k; await abrir();
+}
+async function guardar() {
+  const p = vis[i];
+  try {
+    if (p && p.etiqueta && $("nota").value !== (p.nota || "")) return await etiquetar(p.etiqueta, true);
+    const r = await api("/api/guardar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: cur.slug, anio: cur.anio }) });
+    $("estado").className = ""; $("estado").textContent = `Saved · ${r.etiquetados} of ${r.puntos} points labelled in ${cur.nombre} (all years) · copy in ${r.carpeta} · ${r.cuando}`;
+    pintarStats(r.stats);
+  } catch (err) { $("estado").className = "err"; $("estado").textContent = "NOT saved: " + err.message + " · if the tool's server stopped, double-click Rpipe/validar.bat again"; }
+}
+const pc = (v, se) => v == null || isNaN(v) ? "–" : (100 * v).toFixed(1) + " %" + (se == null || isNaN(se) ? "" : ` ± ${(100 * se).toFixed(1)}`);
+const km = v => v == null || isNaN(v) ? "–" : v.toLocaleString("en", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " km²";
+function pintarStats(J) {
+  const el = $("stats");
+  el.hidden = false;
+  if (!J) { el.innerHTML = "<h3>Results</h3><p class='nota'>No labelled points yet (unsure points are left out).</p>"; return; }
+  const g = J.capas.gisd30, c = J.capas.corregido, cg = J.conteos.gisd30, cc = J.conteos.corregido, ch = J.cambios;
+  const ORDEN = J.capas_orden || ["gisd30", "corregido"];
+  const NOM = { gisd30: "GISD30", corregido: "Your corrected GISD30 (H)", hv4: "h_v4 (H minus no-WSF and water)",
+                region: "Region model, only removes (saw this city's labels)" };
+  const NOMC = { gisd30: "GISD30", corregido: "H", hv4: "h_v4", region: "Region model" };
+  const k1 = v => v.toLocaleString("en", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  const dif = v => (v > 0 ? "+" : "−") + k1(Math.abs(v)) + " km²";
+  const ok = x => x.acierto_construido + x.acierto_no;
+  const pct = (a, b) => b ? Math.round(100 * a / b) + " %" : "–";
+  const [lo, hi] = J.ref_construido_km2_ic95;
+  const avisos = (J.aviso_cero || []).map(h => J.estratos.find(e => e.estrato === h).nombre);
+  el.innerHTML = `<h3>Results · ${cur.nombre} · ${J.anio}</h3>
+  <p><strong>1 · How much was really built.</strong> Your labels say <strong>${k1(J.ref_construido_km2)} km²</strong> were built in ${J.anio}
+    (most likely between ${k1(lo)} and ${k1(hi)} km²).</p>
+  <table><tr><th></th><th>Map says</th><th>Really built</th><th>Wrongly marked built</th><th>Missed</th><th>Off from your labels</th></tr>
+  ${ORDEN.map(k => { const x = J.capas[k]; return `<tr><td>${NOM[k]}</td><td>${k1(x.km2_mapa)} km²</td><td>${k1(x.km2_real)} km²</td><td>${k1(x.km2_falso)} km²</td><td>${k1(x.km2_omitido)} km²</td><td><strong>${dif(x.km2_diferencia)}</strong> (finds ${pct(x.km2_real, J.ref_construido_km2)})</td></tr>`; }).join("")}</table>
+  <p><strong>2 · Point by point.</strong> Of your ${J.n_usados} points, ${cc.acierto_construido + cc.omision} are built.</p>
+  <table><tr><th></th>${ORDEN.map(k => `<th>${NOMC[k]}</th>`).join("")}</tr>
+  <tr><td>Says built, and it is</td>${ORDEN.map(k => `<td>${J.conteos[k].acierto_construido}</td>`).join("")}</tr>
+  <tr><td>Says built, but it's not (false alarm)</td>${ORDEN.map(k => `<td>${J.conteos[k].falsa_alarma}</td>`).join("")}</tr>
+  <tr><td>Says not built, but it is (missed)</td>${ORDEN.map(k => `<td>${J.conteos[k].omision}</td>`).join("")}</tr>
+  <tr><td>Says not built, and it's not</td>${ORDEN.map(k => `<td>${J.conteos[k].acierto_no}</td>`).join("")}</tr>
+  <tr><td><strong>Right in total</strong></td>${ORDEN.map(k => `<td><strong>${ok(J.conteos[k])} (${pct(ok(J.conteos[k]), J.conteos[k].n)})</strong></td>`).join("")}</tr></table>
+  <p><strong>3 · Were your rules' changes right?</strong> Cells added: <strong>${ch.agregados_construidos} of ${ch.agregados}</strong> really built (${pct(ch.agregados_construidos, ch.agregados)}).
+    Cells removed: <strong>${ch.quitados_no_construidos} of ${ch.quitados}</strong> really not built (${pct(ch.quitados_no_construidos, ch.quitados)}).</p>
+  <p class="nota">Why points and km² differ: the points are concentrated where GISD30 and your rules disagree, so the counts mostly
+    judge the changes. The km² weight each point by the land it stands for (a point near the city edge stands for far more land than
+    one in the added cells).${avisos.length ? ` No point was labelled built in “${avisos.join("”, “")}”: that is too few points there, not proof it has none.` : ""}
+    ${J.n_unsure} unsure and ${J.n_sin_etiqueta_o_unsure - J.n_unsure} unlabelled points are left out.</p>
+  ${J.poligonos ? (() => { const P = J.poligonos, f = (o, k) => o.celdas ? (100 * o[k] / o.celdas).toFixed(1) + " %" : "–";
+    return `<p><strong>Training polygons.</strong> ${P.built.poligonos} built (${P.built.celdas.toLocaleString("en")} cells, ${km(P.built.km2)}) and
+    ${P["not built"].poligonos} not built (${P["not built"].celdas.toLocaleString("en")} cells, ${km(P["not built"].km2)});
+    they set the label of ${P.built.puntos + P["not built"].puntos} sample point(s), which are already counted above.</p>
+    <table><tr><th>Cells inside your polygons that each map gets right</th><th>GISD30</th><th>Corrected</th></tr>
+    <tr><td>Built polygons (map says built)</td><td>${f(P.built, "gisd30_acierta")}</td><td>${f(P.built, "corregido_acierta")}</td></tr>
+    <tr><td>Not built polygons (map says not built)</td><td>${f(P["not built"], "gisd30_acierta")}</td><td>${f(P["not built"], "corregido_acierta")}</td></tr></table>
+    <p class="nota">A check, not an accuracy: you chose where to draw, so these cells are not a random sample and are not in the km² or accuracy figures above.
+    They are used to train the model (step 67).</p>`; })() : ""}
+  <details id="det"><summary class="nota">Technical details (accuracy ± standard error, strata) and map of the points</summary>
+  <table><tr><th></th><th>GISD30</th><th>Corrected</th></tr>
+  <tr><td>User's accuracy (built cells that are built)</td><td>${pc(g.usuario_construido, g.usuario_construido_se)}</td><td>${pc(c.usuario_construido, c.usuario_construido_se)}</td></tr>
+  <tr><td>Producer's accuracy (real built-up captured)</td><td>${pc(g.productor_construido, g.productor_construido_se)}</td><td>${pc(c.productor_construido, c.productor_construido_se)}</td></tr>
+  <tr><td>Overall accuracy</td><td>${pc(g.exactitud_global, g.exactitud_global_se)}</td><td>${pc(c.exactitud_global, c.exactitud_global_se)}</td></tr></table>
+  <table><tr><th>Stratum</th><th>Area</th><th>Points</th><th>Labelled</th><th>Built</th><th>Share built</th></tr>
+  ${J.estratos.map(e => `<tr><td>${e.nombre}</td><td>${km(e.km2_marco)}</td><td>${e.n_puntos}</td><td>${e.n}</td><td>${e.n_construido}</td><td>${e.n ? e.pct_construido.toFixed(0) + " %" + (isNaN(e.se_pct) ? "" : " ± " + e.se_pct.toFixed(0)) : "–"}</td></tr>`).join("")}</table>
+  <div class="nota">Area-weighted estimators (Stehman 2014). SPOT covers ${J.pct_limite_en_marco.toFixed(1)} % of the boundary (${km(J.km2_marco)}). Saved to paper/resultados/spot/${J.slug}_${J.anio}.json.</div>
+  <div class="mctrl"><strong>Map of your labelled points</strong>
+    <span>Judge against: <label><input type="radio" name="juez" value="corregido" checked> corrected GISD30</label>
+      <label><input type="radio" name="juez" value="gisd30"> GISD30</label></span>
+    <span class="ley"><i style="background:#1fa64a"></i>map is right</span><span class="ley"><i style="background:#e0262b"></i>map is wrong</span>
+    <span class="ley"><i style="background:#f2c200"></i>unsure</span>
+    <label><input type="checkbox" id="vPol" checked> training polygons</label>
+    <span class="ley"><i style="background:#22d3ee"></i>built polygon</span><span class="ley"><i style="background:#ff4fd8"></i>not built polygon</span></div>
+  <div class="mctrl"><label><input type="checkbox" id="vCor" checked> corrected GISD30 (violet)</label>
+    <label>opacity <input type="range" id="opCor" min="0" max="100" value="45"></label>
+    <label><input type="checkbox" id="vOri"> GISD30 original (orange)</label>
+    <label>opacity <input type="range" id="opOri" min="0" max="100" value="45"></label>
+    <span>Click a point to see it; “open” takes you to it for relabelling.</span></div>
+  <div id="mapa"></div></details>`;
+  $("det").ontoggle = () => { if ($("det").open) abrirMapa(); };
+}
+let MAPA = null;
+async function abrirMapa() {
+  const d = await api(`/api/mapa?slug=${cur.slug}&anio=${cur.anio}`);
+  if (MAPA) { MAPA.remove(); MAPA = null; }
+  const [[s, w], [n, e]] = d.limites, b = [[s, w], [n, e]];
+  MAPA = L.map("mapa", { zoomSnap: 0.25, preferCanvas: true }).fitBounds(b);
+  L.imageOverlay(`/api/fondo?slug=${cur.slug}&anio=${cur.anio}`, b).addTo(MAPA);
+  const ori = L.imageOverlay(`/api/capa?slug=${cur.slug}&anio=${cur.anio}&cual=gisd30`, b, { opacity: $("opOri").value / 100 });
+  const cor = L.imageOverlay(`/api/capa?slug=${cur.slug}&anio=${cur.anio}&cual=corregido`, b, { opacity: $("opCor").value / 100 }).addTo(MAPA);
+  ori.on("add", () => ori.getElement().style.imageRendering = "pixelated");
+  cor.on("load", () => cor.getElement().style.imageRendering = "pixelated");
+  L.geoJSON(d.geo, { style: { color: "#fff", weight: 1.5, fill: false, dashArray: "4 4" } }).addTo(MAPA);
+  const capaPol = L.layerGroup().addTo(MAPA);
+  for (const q of d.poligonos || []) {
+    const col = q.etiqueta === "built" ? "#22d3ee" : "#ff4fd8";
+    L.polygon(q.anillo, { color: col, weight: 2, fillColor: col, fillOpacity: 0.18, dashArray: q.etiqueta === "built" ? null : "5 4" })
+      .bindPopup(`<b>Training polygon #${q.id}</b><br>${q.etiqueta} · ${q.celdas} cells of 30 m`).addTo(capaPol);
+  }
+  $("vPol").onchange = () => $("vPol").checked ? capaPol.addTo(MAPA) : capaPol.remove();
+  const capaPts = L.layerGroup().addTo(MAPA);
+  const pintar = () => {
+    capaPts.clearLayers();
+    const juez = document.querySelector("input[name=juez]:checked").value;
+    for (const p of d.puntos) {
+      const ref = p.etiqueta === "built" ? 1 : p.etiqueta === "not built" ? 0 : null;
+      const col = ref === null ? "#f2c200" : (p[juez] === ref ? "#1fa64a" : "#e0262b");
+      const dice = v => v ? "built" : "not built";
+      L.circleMarker([p.lat, p.lon], { radius: 5, color: "#fff", weight: 1.2, fillColor: col, fillOpacity: 1 })
+        .bindPopup(`<b>${p.id}</b><br>your label: <b>${p.etiqueta}</b><br>GISD30: ${dice(p.gisd30)} · corrected: ${dice(p.corregido)}` +
+          (p.nota ? `<br>note: ${p.nota}` : "") + `<br><a href="#" data-id="${p.id}" class="abrir">open this point</a>`)
+        .addTo(capaPts);
+    }
+  };
+  pintar();
+  document.querySelectorAll("input[name=juez]").forEach(r => r.onchange = pintar);
+  $("vCor").onchange = () => $("vCor").checked ? cor.addTo(MAPA) : cor.remove();
+  $("vOri").onchange = () => $("vOri").checked ? ori.addTo(MAPA) : ori.remove();
+  $("opCor").oninput = () => cor.setOpacity($("opCor").value / 100);
+  $("opOri").oninput = () => ori.setOpacity($("opOri").value / 100);
+  MAPA.on("popupopen", ev => {
+    const a = ev.popup.getElement().querySelector(".abrir");
+    if (a) a.onclick = x => { x.preventDefault(); $("filtro").value = "todos"; filtrar(); ir(vis.findIndex(q => q.id === a.dataset.id)); window.scrollTo(0, 0); $("panel").scrollTop = 0; };
+  });
+}
+async function ampliar(lejos) {
+  const msg = lejos ? "Per stratum: 60 near built-up (within 1 km), 40 far. Neither layer sees built-up there: it narrows the built-up km² estimate."
+                    : "Per stratum: 12 built in both, 30 added, 30 removed, 16 near built-up, 12 far.";
+  if (!confirm(`Add 100 new random points to ${cur.nombre} · ${cur.anio}?\n${msg}\nYour labels are kept. It takes 1–2 minutes.`)) return;
+  const b = $(lejos ? "ampliarLejos" : "ampliar"), t0 = b.textContent; b.disabled = true; b.textContent = "adding points…";
+  try {
+    await api("/api/ampliar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: cur.slug, anio: cur.anio, tipo: lejos ? "lejos" : "" }) });
+    aglos = await api("/api/aglos");
+    puntos = await api(`/api/puntos?slug=${cur.slug}&anio=${cur.anio}`);
+    filtrar();
+    $("estado").className = ""; $("estado").textContent = `Added 100 ${lejos ? "near & far " : ""}points: ${cur.nombre} · ${cur.anio} now has ${puntos.length}.`;
+    ir(Math.max(0, vis.findIndex(q => !q.etiqueta)));
+  } catch (err) { $("estado").className = "err"; $("estado").textContent = "Points NOT added: " + err.message + (/fetch|network/i.test(err.message) ? " · the tool's server is not running: double-click Rpipe/validar.bat again" : ""); }
+  b.disabled = false; b.textContent = t0;
+}
+$("guardar").onclick = guardar; $("sigcaso").onclick = () => siguienteCaso(false); $("ampliar").onclick = () => ampliar(false); $("ampliarLejos").onclick = () => ampliar(true);
+document.querySelectorAll(".btns button").forEach(b => b.onclick = () => etiquetar(b.dataset.e));
+$("borrar").onclick = () => etiquetar("");
+$("ant").onclick = () => ir(i - 1); $("sig").onclick = () => ir(i + 1);
+$("sel").onchange = abrir;
+$("selA").onchange = async () => { localStorage.setItem("val_anio", $("selA").value); llenarSel();
+  const k = aglos.findIndex(a => a.slug === cur.slug && enAnio(a));
+  if ($("sel").options.length) { $("sel").value = k >= 0 ? k : $("sel").options[0].value; await abrir(); } }; $("filtro").onchange = () => { filtrar(); ir(0); };
+const LADOS = [1200, 2000, 3000, 5000, 10000];
+const anchoTxt = () => { $("anchoTxt").textContent = (LADOS[+$("ancho").value] / 1000) + " km"; localStorage.setItem("val_ancho", $("ancho").value); };
+$("ancho").value = localStorage.getItem("val_ancho") || 0; anchoTxt();
+$("ancho").oninput = anchoTxt; $("ancho").onchange = () => ir(i);
+const filtroImg = () => { const f = `brightness(${$("brillo").value}%) contrast(${$("contraste").value}%)`; $("img1").style.filter = f; $("img2").style.filter = f; };
+$("brillo").oninput = filtroImg; $("contraste").oninput = filtroImg;
+document.addEventListener("keydown", ev => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") { ev.preventDefault(); return guardar(); }
+  if (ev.target.tagName === "INPUT" && ev.target.type === "text") return;
+  if (ev.target.type === "range" && ev.key.startsWith("Arrow")) return;
+  const k = ev.key.toLowerCase();
+  if (dib) {
+    if (k === "b") cerrarPoligono("built"); else if (k === "n") cerrarPoligono("not built");
+    else if (k === "escape") cancelarDibujo();
+    else if (k === "backspace") { dib.pts.pop(); pintarDibujo(); ev.preventDefault(); }
+    return;
+  }
+  if (k === "d") return empezarDibujo();
+  if (k === "b" || k === "1") etiquetar("built");
+  else if (k === "n" || k === "2") etiquetar("not built");
+  else if (k === "u" || k === "3") etiquetar("unsure");
+  else if (k === "arrowright") ir(i + 1);
+  else if (k === "arrowleft") ir(i - 1);
+  else if (k === "w") { $("ancho").value = (+$("ancho").value + 1) % LADOS.length; anchoTxt(); ir(i); }
+});
+// ---------- poligonos de entrenamiento (sobre la imagen izquierda, con su zoom) ----------
+let dib = null;   // {pts: [[u, v], ...]} en px 0..480 de img1
+function pintarDibujo() {
+  const g = $("dib1"), P = dib ? dib.pts : [];
+  const viejos = [...g.querySelectorAll(".hecho")].map(e => e.outerHTML).join("");
+  g.innerHTML = viejos + (P.length ? `<polyline points="${P.concat(P.length > 2 ? [P[0]] : []).map(q => q.join(",")).join(" ")}" fill="rgba(122,60,200,.25)" stroke="#b07cff" stroke-width="2"/>` +
+    P.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#fff" stroke="#7a3cc8" stroke-width="1.5"/>`).join("") : "");
+}
+function aplicarPuntos(lista, cuando) {
+  // refleja en pantalla las etiquetas que el servidor puso a puntos de la muestra (poligono o deshacer)
+  if (!lista.length) return;
+  const quien = localStorage.getItem("val_quien") || "JC";
+  for (const c of lista) {
+    const p = puntos.find(q => q.id === c.id); if (!p) continue;
+    p.etiqueta = c.etiqueta || null; p.nota = c.nota; p.cuando = cuando;
+    p.historial.push({ etiqueta: c.etiqueta || null, etiquetador: quien, cuando: cuando || "now" });
+  }
+  const p = vis[i];
+  if (p && lista.some(c => c.id === p.id)) {
+    document.querySelectorAll(".btns button").forEach(b => b.classList.toggle("on", b.dataset.e === p.etiqueta));
+    $("nota").value = p.nota || "";
+    $("hist").textContent = "History: " + p.historial.map(h => `${h.etiqueta || "cleared"} (${h.etiquetador || "?"}, ${h.cuando})`).join(" → ");
+  }
+  pintarLista(); contar();
+}
+async function pintarGuardados() {
+  // poligonos ya guardados de este anio, redibujados sobre la imagen izquierda con su zoom actual
+  const img = $("img1"); if (!img.dataset.punto) return;
+  const clave = `${img.dataset.punto}|${img.dataset.lado}|${img.dataset.fecha}`;
+  let L_ = [];
+  try { L_ = (await api(`/api/poligonos_chip?slug=${cur.slug}&id=${img.dataset.punto}&lado=${img.dataset.lado}&fecha=${encodeURIComponent(img.dataset.fecha)}`)).poligonos; } catch (e) { return; }
+  if (clave !== `${img.dataset.punto}|${img.dataset.lado}|${img.dataset.fecha}`) return;   // la imagen cambio mientras tanto
+  const g = $("dib1");
+  g.querySelectorAll(".hecho").forEach(e => e.remove());
+  g.insertAdjacentHTML("afterbegin", L_.map(q => { const col = q.etiqueta === "built" ? "#1fa64a" : "#e0262b";
+    return `<g class="hecho"><polygon points="${q.px.map(v => v.join(",")).join(" ")}" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="2"/>` +
+      `<text x="${q.px[0][0] + 4}" y="${q.px[0][1] - 4}" fill="#fff" font-size="11" style="paint-order:stroke" stroke="#000" stroke-width="2">#${q.id}</text></g>`; }).join(""));
+}
+function modoDibujo(on) {
+  $("dib1").classList.toggle("on", on); $("pDraw").classList.toggle("on", on);
+  $("pBuilt").disabled = $("pNot").disabled = !on; $("pCancel").disabled = !on;
+}
+function empezarDibujo() {
+  if (!$("img1").getAttribute("src")) return;
+  dib = { pts: [] }; modoDibujo(true); pintarDibujo();
+  $("pInfo").textContent = "Click the corners of the area on the left image, then choose built or not built.";
+}
+function cancelarDibujo() { if (!dib) return; dib = null; modoDibujo(false); pintarDibujo(); }
+$("dib1").addEventListener("click", ev => {
+  if (!dib) return;
+  const r = $("img1").getBoundingClientRect();
+  dib.pts.push([+((ev.clientX - r.left) / r.width * 480).toFixed(1), +((ev.clientY - r.top) / r.height * 480).toFixed(1)]);
+  pintarDibujo();
+});
+async function cerrarPoligono(etiqueta) {
+  if (!dib) return;
+  if (dib.pts.length < 3) { $("pInfo").textContent = "Click at least 3 corners first."; return; }
+  const img = $("img1");
+  try {
+    const r = await api("/api/poligono", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug: cur.slug, id: img.dataset.punto, lado: +img.dataset.lado, fecha: img.dataset.fecha, vertices: dib.pts,
+                             etiqueta, etiquetador: localStorage.getItem("val_quien") || "JC" }) });
+    dib = null; modoDibujo(false); POLS = r.lista;
+    await pintarGuardados();
+    aplicarPuntos(r.puntos.map(q => ({ id: q.id, etiqueta, nota: `from polygon #${r.id}` })), r.cuando);
+    const np = r.puntos.length, rel = r.puntos.filter(q => q.antes && q.antes !== etiqueta).length;
+    const txt = np ? ` · ${np} sample point${np > 1 ? "s" : ""} inside now labelled ${etiqueta}` + (rel ? ` (${rel} changed from another label)` : "") : " · no sample point inside";
+    infoPoligonos(r.resumen, `✔ Saved polygon #${r.id}: ${etiqueta}, ${r.celdas} cells${txt}.`);
+    $("estado").className = ""; $("estado").textContent = `✔ Training polygon #${r.id} saved as ${etiqueta} · ${r.celdas} cells${txt} · ${r.cuando}`;
+  } catch (e) { $("pInfo").textContent = "Polygon NOT saved: " + e.message; }
+}
+function infoPoligonos(t, pre = "") {
+  $("pInfo").textContent = (pre ? pre + " " : "") + `${cur.nombre} · ${cur.anio}: ${t.built[0]} built polygons (${t.built[1]} cells), ` +
+    `${t["not built"][0]} not built (${t["not built"][1]} cells).`;
+}
+async function cargarPoligonos() {
+  try { const r = await api(`/api/poligonos?slug=${cur.slug}&anio=${cur.anio}`); POLS = r.lista; infoPoligonos(r.resumen); pintarLista(); } catch (e) { }
+}
+$("pDraw").onclick = empezarDibujo; $("pCancel").onclick = cancelarDibujo;
+$("pBuilt").onclick = () => cerrarPoligono("built"); $("pNot").onclick = () => cerrarPoligono("not built");
+$("pUndo").onclick = async () => {
+  if (!confirm(`Undo the last training polygon saved in ${cur.nombre} · ${cur.anio}?`)) return;
+  const r = await api("/api/poligono_deshacer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: cur.slug, anio: cur.anio }) });
+  POLS = r.lista; await pintarGuardados();
+  aplicarPuntos(r.puntos.map(q => ({ id: q.id, etiqueta: q.etiqueta, nota: `undo polygon #${r.deshecho}` })), ""); pintarLista();
+  if (r.puntos.length) $("estado").textContent = `Polygon #${r.deshecho} undone · ${r.puntos.length} point(s) back to their previous label.`;
+  infoPoligonos(r.resumen, r.deshecho ? "Last polygon undone." : "No polygon to undo.");
+};
+$("borrarSin").onclick = async () => {
+  const sin = puntos.filter(p => !p.etiqueta).length;
+  if (!sin) { $("estado").className = ""; $("estado").textContent = `No unlabelled points in ${cur.nombre} · ${cur.anio}.`; return; }
+  if (!confirm(`Delete the ${sin} unlabelled point${sin > 1 ? "s" : ""} of ${cur.nombre} · ${cur.anio}?\nLabelled and unsure points are kept. The deleted ones go to a backup table in the database.`)) return;
+  try {
+    const r = await api("/api/borrar_sin_etiqueta", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: cur.slug, anio: cur.anio }) });
+    aglos = await api("/api/aglos");
+    puntos = await api(`/api/puntos?slug=${cur.slug}&anio=${cur.anio}`);
+    filtrar(); ir(0);
+    $("estado").className = ""; $("estado").textContent = `Deleted ${r.borrados} unlabelled point(s): ${cur.nombre} · ${cur.anio} now has ${puntos.length}.`;
+  } catch (e) { $("estado").className = "err"; $("estado").textContent = "Points NOT deleted: " + e.message; }
+};
+// ---------- prueba rapida del modelo (paso 67q) ----------
+function mdHtml(md) {
+  // markdown sencillo del paso 67q -> html: titulos, parrafos y tablas
+  const out = []; let tabla = null;
+  const usado = `${(+$("umbral").value).toFixed(1)} (used)`;
+  const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/`([^`]+)`/g, "<code>$1</code>");
+  for (const l of md.split("\n")) {
+    if (l.startsWith("|")) {
+      const c = l.slice(1, -1).split("|").map(x => x.trim());
+      if (c.every(x => /^-+$/.test(x))) continue;
+      if (!tabla) { tabla = []; out.push("<table>" + "<tr>" + c.map(x => `<th>${esc(x)}</th>`).join("") + "</tr>"); continue; }
+      const mia = (cur && c[0] === `${cur.slug} ${cur.anio}`) || c[0] === usado;
+      out.push(`<tr class="${mia ? "esta" : ""}">` + c.map(x => `<td>${esc(x)}</td>`).join("") + "</tr>");
+      continue;
+    }
+    if (tabla) { out.push("</table>"); tabla = null; }
+    if (l.startsWith("## ")) out.push(`<h4>${esc(l.slice(3))}</h4>`);
+    else if (l.startsWith("# ")) out.push(`<h3>${esc(l.slice(2))}</h3>`);
+    else if (l.trim()) out.push(`<p class="nota">${esc(l)}</p>`);
+  }
+  if (tabla) out.push("</table>");
+  return out.join("\n");
+}
+async function correrModelo(mapas) {
+  const b = $(mapas ? "mapaBtn" : "modeloBtn"), el = $("modelo"), t0 = b.textContent;
+  $("modeloBtn").disabled = $("mapaBtn").disabled = true; b.textContent = mapas ? "updating the ML map… (1–3 min)" : "testing the model… (~30 s)";
+  el.hidden = false; el.innerHTML = `<p class="nota">Running the logistic test with all labels and polygons${mapas ? ", then rebuilding the ML map of every labelled city and year" : ""}… (the first run after new labels in a city loads its layers and takes a little longer)</p>`;
+  try {
+    const r = await api("/api/modelo_rapido", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mapas, umbral: +$("umbral").value }) });
+    el.innerHTML = mdHtml(r.md) + `<p class="nota">Your current city · year is highlighted. Also saved to Rpipe/final_rules/RAPIDO.md.` +
+      (mapas ? " <strong>ML map updated</strong>: reload final_rules_h.html (Ctrl+F5) and tick ML." : "") + `</p>`;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { el.innerHTML = `<p class="err">Model run failed: ${e.message.replace(/</g, "&lt;")}</p>`; }
+  $("modeloBtn").disabled = $("mapaBtn").disabled = false; b.textContent = t0;
+}
+$("umbral").value = localStorage.getItem("val_umbral") || "0.5";
+$("umbral").onchange = () => localStorage.setItem("val_umbral", $("umbral").value);
+$("modeloBtn").onclick = () => correrModelo(false);
+$("mapaBtn").onclick = () => correrModelo(true);
+cargarAglos().catch(e => { $("vacio").textContent = "Could not reach the server: " + e.message; });
+</script>
+</body>
+</html>

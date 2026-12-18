@@ -1,0 +1,1759 @@
+{
+ "casos": [
+  "cordoba_v21 1990",
+  "corrientes_v18 1990",
+  "corrientes_v18 2000",
+  "mar_del_plata_v18 1990",
+  "rosario_v21 1990",
+  "salta_v21 1990",
+  "san_juan_v18 2000",
+  "santa_rosa_v18 1990",
+  "tucuman_v21 1990"
+ ],
+ "modelo_ml": "logistica",
+ "versiones": {
+  "cordoba_v21 1990": {
+   "gisd30": {
+    "aciertos": 340,
+    "n": 600,
+    "acierto_area": 0.9793749061690401,
+    "precision_area": 0.9551599579354286,
+    "captura_area": 0.6201388414748654
+   },
+   "h": {
+    "aciertos": 488,
+    "n": 600,
+    "acierto_area": 0.984577504227353,
+    "precision_area": 0.9374095812735537,
+    "captura_area": 0.7438552387230525
+   },
+   "h_v1": {
+    "aciertos": 454,
+    "n": 600,
+    "acierto_area": 0.9843851896324323,
+    "precision_area": 0.9247995540378653,
+    "captura_area": 0.7514820253503065
+   },
+   "h_v2": {
+    "aciertos": 454,
+    "n": 600,
+    "acierto_area": 0.9843851896324323,
+    "precision_area": 0.9247995540378653,
+    "captura_area": 0.7514820253503065
+   },
+   "h_v3": {
+    "aciertos": 472,
+    "n": 600,
+    "acierto_area": 0.984487003241508,
+    "precision_area": 0.9276947170920301,
+    "captura_area": 0.7509212322159498
+   },
+   "h_v3_ml": {
+    "aciertos": 488,
+    "n": 600,
+    "acierto_area": 0.9908675054532993,
+    "precision_area": 0.9613111421206461,
+    "captura_area": 0.8532523026859323
+   }
+  },
+  "corrientes_v18 1990": {
+   "gisd30": {
+    "aciertos": 663,
+    "n": 1000,
+    "acierto_area": 0.9205436412474456,
+    "precision_area": 0.9629128206377582,
+    "captura_area": 0.3892504980474555
+   },
+   "h": {
+    "aciertos": 679,
+    "n": 1000,
+    "acierto_area": 0.9235432737920316,
+    "precision_area": 0.9208916679645834,
+    "captura_area": 0.4352729605636822
+   },
+   "h_v1": {
+    "aciertos": 763,
+    "n": 1000,
+    "acierto_area": 0.9240870223499829,
+    "precision_area": 0.9122602968079194,
+    "captura_area": 0.44495883620730503
+   },
+   "h_v2": {
+    "aciertos": 763,
+    "n": 1000,
+    "acierto_area": 0.9240870223499829,
+    "precision_area": 0.9122602968079194,
+    "captura_area": 0.44495883620730503
+   },
+   "h_v3": {
+    "aciertos": 786,
+    "n": 1000,
+    "acierto_area": 0.9242359058837075,
+    "precision_area": 0.9194684949928702,
+    "captura_area": 0.44205307351421813
+   },
+   "h_v3_ml": {
+    "aciertos": 770,
+    "n": 1000,
+    "acierto_area": 0.9225043317411531,
+    "precision_area": 0.8530728242716826,
+    "captura_area": 0.4707837041710351
+   }
+  },
+  "corrientes_v18 2000": {
+   "gisd30": {
+    "aciertos": 357,
+    "n": 500,
+    "acierto_area": 0.959845028631684,
+    "precision_area": 0.9091833987497605,
+    "captura_area": 0.6173498521300373
+   },
+   "h": {
+    "aciertos": 325,
+    "n": 500,
+    "acierto_area": 0.9590704668009015,
+    "precision_area": 0.8375767966256993,
+    "captura_area": 0.6787336858003358
+   },
+   "h_v1": {
+    "aciertos": 355,
+    "n": 500,
+    "acierto_area": 0.9594998769067798,
+    "precision_area": 0.8310615741704893,
+    "captura_area": 0.6926712332956406
+   },
+   "h_v2": {
+    "aciertos": 355,
+    "n": 500,
+    "acierto_area": 0.9594998769067798,
+    "precision_area": 0.8310615741704893,
+    "captura_area": 0.6926712332956406
+   },
+   "h_v3": {
+    "aciertos": 355,
+    "n": 500,
+    "acierto_area": 0.9594998769067798,
+    "precision_area": 0.8357832976356226,
+    "captura_area": 0.6868111280987511
+   },
+   "h_v3_ml": {
+    "aciertos": 376,
+    "n": 500,
+    "acierto_area": 0.9623326590569921,
+    "precision_area": 0.887793739065505,
+    "captura_area": 0.6675841205838576
+   }
+  },
+  "mar_del_plata_v18 1990": {
+   "gisd30": {
+    "aciertos": 303,
+    "n": 500,
+    "acierto_area": 0.9392055497618161,
+    "precision_area": 0.8098620605608903,
+    "captura_area": 0.48328910711874157
+   },
+   "h": {
+    "aciertos": 361,
+    "n": 500,
+    "acierto_area": 0.9399350025050236,
+    "precision_area": 0.7993007739252388,
+    "captura_area": 0.5039142436813978
+   },
+   "h_v1": {
+    "aciertos": 292,
+    "n": 500,
+    "acierto_area": 0.9385516805938476,
+    "precision_area": 0.7751406332127838,
+    "captura_area": 0.5113955084201693
+   },
+   "h_v2": {
+    "aciertos": 292,
+    "n": 500,
+    "acierto_area": 0.9385516805938476,
+    "precision_area": 0.7751406332127838,
+    "captura_area": 0.5113955084201693
+   },
+   "h_v3": {
+    "aciertos": 320,
+    "n": 500,
+    "acierto_area": 0.9391130286157741,
+    "precision_area": 0.7823969532782151,
+    "captura_area": 0.5109798826013486
+   },
+   "h_v3_ml": {
+    "aciertos": 349,
+    "n": 500,
+    "acierto_area": 0.9357214999660117,
+    "precision_area": 0.7462705510611588,
+    "captura_area": 0.5056167563156159
+   }
+  },
+  "rosario_v21 1990": {
+   "gisd30": {
+    "aciertos": 325,
+    "n": 500,
+    "acierto_area": 0.9543797978489941,
+    "precision_area": 0.9903413083588578,
+    "captura_area": 0.5729046026460735
+   },
+   "h": {
+    "aciertos": 359,
+    "n": 500,
+    "acierto_area": 0.9590281063509423,
+    "precision_area": 0.9641962510675703,
+    "captura_area": 0.6349827913620875
+   },
+   "h_v1": {
+    "aciertos": 409,
+    "n": 500,
+    "acierto_area": 0.9595735871428627,
+    "precision_area": 0.9586127730474052,
+    "captura_area": 0.6443987241684707
+   },
+   "h_v2": {
+    "aciertos": 409,
+    "n": 500,
+    "acierto_area": 0.9595735871428627,
+    "precision_area": 0.9586127730474052,
+    "captura_area": 0.6443987241684707
+   },
+   "h_v3": {
+    "aciertos": 405,
+    "n": 500,
+    "acierto_area": 0.9595299486795089,
+    "precision_area": 0.9592946822199888,
+    "captura_area": 0.6434674780667404
+   },
+   "h_v3_ml": {
+    "aciertos": 413,
+    "n": 500,
+    "acierto_area": 0.9644549731616099,
+    "precision_area": 0.9258590282313155,
+    "captura_area": 0.7205770974185193
+   }
+  },
+  "salta_v21 1990": {
+   "gisd30": {
+    "aciertos": 542,
+    "n": 999,
+    "acierto_area": 0.9759099482624662,
+    "precision_area": 0.795813433464552,
+    "captura_area": 0.42054171458416717
+   },
+   "h": {
+    "aciertos": 884,
+    "n": 999,
+    "acierto_area": 0.9820748987643627,
+    "precision_area": 0.8380134020484667,
+    "captura_area": 0.6056077576101304
+   },
+   "h_v1": {
+    "aciertos": 722,
+    "n": 999,
+    "acierto_area": 0.9808362120775386,
+    "precision_area": 0.7948663744164548,
+    "captura_area": 0.6108438064832308
+   },
+   "h_v2": {
+    "aciertos": 884,
+    "n": 999,
+    "acierto_area": 0.9820748987643627,
+    "precision_area": 0.8380134020484667,
+    "captura_area": 0.6056077576101304
+   },
+   "h_v3": {
+    "aciertos": 805,
+    "n": 999,
+    "acierto_area": 0.9814708478491833,
+    "precision_area": 0.8142306811491874,
+    "captura_area": 0.610625637780185
+   },
+   "h_v3_ml": {
+    "aciertos": 897,
+    "n": 999,
+    "acierto_area": 0.9772936668442074,
+    "precision_area": 0.6537335589996367,
+    "captura_area": 0.748679067344524
+   }
+  },
+  "san_juan_v18 2000": {
+   "gisd30": {
+    "aciertos": 247,
+    "n": 500,
+    "acierto_area": 0.9917729303984418,
+    "precision_area": 0.4080074318581622,
+    "captura_area": 0.5807989852916433
+   },
+   "h": {
+    "aciertos": 377,
+    "n": 500,
+    "acierto_area": 0.9934884609674555,
+    "precision_area": 0.5004464831804282,
+    "captura_area": 0.6906595097864697
+   },
+   "h_v1": {
+    "aciertos": 298,
+    "n": 500,
+    "acierto_area": 0.9924551197341095,
+    "precision_area": 0.44942032216979333,
+    "captura_area": 0.6986847394398283
+   },
+   "h_v2": {
+    "aciertos": 377,
+    "n": 500,
+    "acierto_area": 0.9934884609674555,
+    "precision_area": 0.5004464831804282,
+    "captura_area": 0.6906595097864697
+   },
+   "h_v3": {
+    "aciertos": 331,
+    "n": 500,
+    "acierto_area": 0.992886768603735,
+    "precision_area": 0.46941141391823954,
+    "captura_area": 0.6986847394398283
+   },
+   "h_v3_ml": {
+    "aciertos": 401,
+    "n": 500,
+    "acierto_area": 0.9918186856580037,
+    "precision_area": 0.42131307498495846,
+    "captura_area": 0.6823645465822151
+   }
+  },
+  "santa_rosa_v18 1990": {
+   "gisd30": {
+    "aciertos": 84,
+    "n": 158,
+    "acierto_area": 0.9355605932993065,
+    "precision_area": 0.7310619751249069,
+    "captura_area": 0.10036708709164736
+   },
+   "h": {
+    "aciertos": 122,
+    "n": 158,
+    "acierto_area": 0.9369152088429916,
+    "precision_area": 0.7656165482252439,
+    "captura_area": 0.1198111943653822
+   },
+   "h_v1": {
+    "aciertos": 124,
+    "n": 158,
+    "acierto_area": 0.9369290662888795,
+    "precision_area": 0.7595784918080484,
+    "captura_area": 0.12192592163699083
+   },
+   "h_v2": {
+    "aciertos": 122,
+    "n": 158,
+    "acierto_area": 0.9369152088429916,
+    "precision_area": 0.7656165482252439,
+    "captura_area": 0.1198111943653822
+   },
+   "h_v3": {
+    "aciertos": 128,
+    "n": 158,
+    "acierto_area": 0.9369567811806555,
+    "precision_area": 0.7614893810956157,
+    "captura_area": 0.12192592163699083
+   },
+   "h_v3_ml": {
+    "aciertos": 129,
+    "n": 158,
+    "acierto_area": 0.9369349908490782,
+    "precision_area": 0.7640602045624636,
+    "captura_area": 0.12068831727099764
+   }
+  },
+  "tucuman_v21 1990": {
+   "gisd30": {
+    "aciertos": 341,
+    "n": 600,
+    "acierto_area": 0.9852512028467958,
+    "precision_area": 0.8778106091175694,
+    "captura_area": 0.6874990284518613
+   },
+   "h": {
+    "aciertos": 481,
+    "n": 600,
+    "acierto_area": 0.9879973053201978,
+    "precision_area": 0.8052362786715506,
+    "captura_area": 0.8808584988155334
+   },
+   "h_v1": {
+    "aciertos": 384,
+    "n": 600,
+    "acierto_area": 0.9876503314078018,
+    "precision_area": 0.7962620304855078,
+    "captura_area": 0.8845215464165994
+   },
+   "h_v2": {
+    "aciertos": 384,
+    "n": 600,
+    "acierto_area": 0.9876503314078018,
+    "precision_area": 0.7962620304855078,
+    "captura_area": 0.8845215464165994
+   },
+   "h_v3": {
+    "aciertos": 409,
+    "n": 600,
+    "acierto_area": 0.9877397576738831,
+    "precision_area": 0.7985200760752719,
+    "captura_area": 0.8836305348379615
+   },
+   "h_v3_ml": {
+    "aciertos": 451,
+    "n": 600,
+    "acierto_area": 0.9891997611078518,
+    "precision_area": 0.7732780255548507,
+    "captura_area": 0.991907192698572
+   }
+  },
+  "todas": {
+   "gisd30": {
+    "aciertos": 3202,
+    "n": 5357,
+    "acierto_area": 0.9715728695872132,
+    "precision_area": 0.8797039361336524,
+    "captura_area": 0.5167293010852484
+   },
+   "h": {
+    "aciertos": 4076,
+    "n": 5357,
+    "acierto_area": 0.9749351173519217,
+    "precision_area": 0.8645718195761404,
+    "captura_area": 0.606605190834186
+   },
+   "h_v1": {
+    "aciertos": 3801,
+    "n": 5357,
+    "acierto_area": 0.9744776904789725,
+    "precision_area": 0.8465767183231568,
+    "captura_area": 0.613933891599716
+   },
+   "h_v2": {
+    "aciertos": 4040,
+    "n": 5357,
+    "acierto_area": 0.9748177951592394,
+    "precision_area": 0.8551705120312012,
+    "captura_area": 0.6131388854783583
+   },
+   "h_v3": {
+    "aciertos": 4011,
+    "n": 5357,
+    "acierto_area": 0.9747138732659,
+    "precision_area": 0.8529524004828417,
+    "captura_area": 0.6129449356374075
+   },
+   "h_v3_ml": {
+    "aciertos": 4274,
+    "n": 5357,
+    "acierto_area": 0.9760913183033311,
+    "precision_area": 0.8277824900378773,
+    "captura_area": 0.6744276693226858
+   }
+  }
+ },
+ "modelos_bloques": {
+  "cordoba_v21 1990": {
+   "logistica": {
+    "aciertos": 519,
+    "n": 600,
+    "acierto_area": 0.99182397662409,
+    "precision_area": 0.971154474535081,
+    "captura_area": 0.8635269151648212
+   },
+   "bosque": {
+    "aciertos": 534,
+    "n": 600,
+    "acierto_area": 0.9890265569409494,
+    "precision_area": 0.9115300851513147,
+    "captura_area": 0.8665086162127367
+   },
+   "extra_trees": {
+    "aciertos": 536,
+    "n": 600,
+    "acierto_area": 0.9890782905265804,
+    "precision_area": 0.911334575307289,
+    "captura_area": 0.8678709139225084
+   },
+   "hist_gb": {
+    "aciertos": 523,
+    "n": 600,
+    "acierto_area": 0.9919678647577527,
+    "precision_area": 0.9173072619201612,
+    "captura_area": 0.9240301087376094
+   },
+   "xgboost": {
+    "aciertos": 524,
+    "n": 600,
+    "acierto_area": 0.9887274680503937,
+    "precision_area": 0.9133590585914584,
+    "captura_area": 0.8578534070719923
+   },
+   "lightgbm": {
+    "aciertos": 518,
+    "n": 600,
+    "acierto_area": 0.9887339511431023,
+    "precision_area": 0.9109867912097596,
+    "captura_area": 0.8607065553057215
+   },
+   "votacion": {
+    "aciertos": 527,
+    "n": 600,
+    "acierto_area": 0.9887444369852396,
+    "precision_area": 0.9119986279614302,
+    "captura_area": 0.8597764979161207
+   },
+   "stacking": {
+    "aciertos": 532,
+    "n": 600,
+    "acierto_area": 0.9888131395057168,
+    "precision_area": 0.9125176649420662,
+    "captura_area": 0.8606901611184067
+   }
+  },
+  "corrientes_v18 1990": {
+   "logistica": {
+    "aciertos": 794,
+    "n": 1000,
+    "acierto_area": 0.9217247655969901,
+    "precision_area": 0.821959751938178,
+    "captura_area": 0.48961222053888187
+   },
+   "bosque": {
+    "aciertos": 811,
+    "n": 1000,
+    "acierto_area": 0.9268678020656038,
+    "precision_area": 0.9227095678282158,
+    "captura_area": 0.4628318028594519
+   },
+   "extra_trees": {
+    "aciertos": 795,
+    "n": 1000,
+    "acierto_area": 0.9265325460004532,
+    "precision_area": 0.9206763092184936,
+    "captura_area": 0.46115483574306754
+   },
+   "hist_gb": {
+    "aciertos": 802,
+    "n": 1000,
+    "acierto_area": 0.9249580386216089,
+    "precision_area": 0.8381682216832753,
+    "captura_area": 0.506892720291071
+   },
+   "xgboost": {
+    "aciertos": 797,
+    "n": 1000,
+    "acierto_area": 0.9244726915054668,
+    "precision_area": 0.8345234624246374,
+    "captura_area": 0.5054196663461313
+   },
+   "lightgbm": {
+    "aciertos": 806,
+    "n": 1000,
+    "acierto_area": 0.9198454855288161,
+    "precision_area": 0.7856235732737431,
+    "captura_area": 0.5071476117553769
+   },
+   "votacion": {
+    "aciertos": 805,
+    "n": 1000,
+    "acierto_area": 0.9294126661304799,
+    "precision_area": 0.923210478761967,
+    "captura_area": 0.4843947147552469
+   },
+   "stacking": {
+    "aciertos": 788,
+    "n": 1000,
+    "acierto_area": 0.9265451548484377,
+    "precision_area": 0.9231350242090075,
+    "captura_area": 0.4598078983932723
+   }
+  },
+  "corrientes_v18 2000": {
+   "logistica": {
+    "aciertos": 390,
+    "n": 500,
+    "acierto_area": 0.9634587186449945,
+    "precision_area": 0.926192241312768,
+    "captura_area": 0.6472484220048793
+   },
+   "bosque": {
+    "aciertos": 392,
+    "n": 500,
+    "acierto_area": 0.9629573332607677,
+    "precision_area": 0.9291533269016272,
+    "captura_area": 0.638831748967853
+   },
+   "extra_trees": {
+    "aciertos": 391,
+    "n": 500,
+    "acierto_area": 0.9625473641099316,
+    "precision_area": 0.9205498456338904,
+    "captura_area": 0.6408996876633911
+   },
+   "hist_gb": {
+    "aciertos": 398,
+    "n": 500,
+    "acierto_area": 0.9592944711486576,
+    "precision_area": 0.8542501962367256,
+    "captura_area": 0.6626518344206577
+   },
+   "xgboost": {
+    "aciertos": 395,
+    "n": 500,
+    "acierto_area": 0.9633167986558677,
+    "precision_area": 0.9254735308120234,
+    "captura_area": 0.6461307706385665
+   },
+   "lightgbm": {
+    "aciertos": 395,
+    "n": 500,
+    "acierto_area": 0.9622328682583526,
+    "precision_area": 0.9173046761380158,
+    "captura_area": 0.6397820362970784
+   },
+   "votacion": {
+    "aciertos": 393,
+    "n": 500,
+    "acierto_area": 0.9641347084246068,
+    "precision_area": 0.9347134503645144,
+    "captura_area": 0.648440772574186
+   },
+   "stacking": {
+    "aciertos": 387,
+    "n": 500,
+    "acierto_area": 0.9610344284992699,
+    "precision_area": 0.9307939086925857,
+    "captura_area": 0.6145365198504357
+   }
+  },
+  "mar_del_plata_v18 1990": {
+   "logistica": {
+    "aciertos": 358,
+    "n": 500,
+    "acierto_area": 0.9359019332587739,
+    "precision_area": 0.7560999628085509,
+    "captura_area": 0.495375592044107
+   },
+   "bosque": {
+    "aciertos": 358,
+    "n": 500,
+    "acierto_area": 0.9395705019804389,
+    "precision_area": 0.8128446158975869,
+    "captura_area": 0.485359021037056
+   },
+   "extra_trees": {
+    "aciertos": 366,
+    "n": 500,
+    "acierto_area": 0.9397958880677498,
+    "precision_area": 0.8139742638566887,
+    "captura_area": 0.48731323899698625
+   },
+   "hist_gb": {
+    "aciertos": 379,
+    "n": 500,
+    "acierto_area": 0.9348692198914351,
+    "precision_area": 0.7587175546768792,
+    "captura_area": 0.4763647342220091
+   },
+   "xgboost": {
+    "aciertos": 385,
+    "n": 500,
+    "acierto_area": 0.9394391071153242,
+    "precision_area": 0.8261732487310096,
+    "captura_area": 0.47143401411014435
+   },
+   "lightgbm": {
+    "aciertos": 376,
+    "n": 500,
+    "acierto_area": 0.9356334390596895,
+    "precision_area": 0.7621080923142435,
+    "captura_area": 0.4838204288959464
+   },
+   "votacion": {
+    "aciertos": 373,
+    "n": 500,
+    "acierto_area": 0.9399578920526278,
+    "precision_area": 0.8188309320447658,
+    "captura_area": 0.4849098345081404
+   },
+   "stacking": {
+    "aciertos": 378,
+    "n": 500,
+    "acierto_area": 0.9401231337090178,
+    "precision_area": 0.8214141158579739,
+    "captura_area": 0.48471880195377753
+   }
+  },
+  "rosario_v21 1990": {
+   "logistica": {
+    "aciertos": 415,
+    "n": 500,
+    "acierto_area": 0.958989182582906,
+    "precision_area": 0.8745809425437102,
+    "captura_area": 0.7133294714982725
+   },
+   "bosque": {
+    "aciertos": 407,
+    "n": 500,
+    "acierto_area": 0.9587893429834764,
+    "precision_area": 0.9238462067850217,
+    "captura_area": 0.6638622629824484
+   },
+   "extra_trees": {
+    "aciertos": 403,
+    "n": 500,
+    "acierto_area": 0.9635834520755163,
+    "precision_area": 0.9862290327122012,
+    "captura_area": 0.6638787019866147
+   },
+   "hist_gb": {
+    "aciertos": 407,
+    "n": 500,
+    "acierto_area": 0.9542892834462493,
+    "precision_area": 0.8313704471488936,
+    "captura_area": 0.710589887969664
+   },
+   "xgboost": {
+    "aciertos": 409,
+    "n": 500,
+    "acierto_area": 0.9590362875605976,
+    "precision_area": 0.9268476163930203,
+    "captura_area": 0.6638787019866147
+   },
+   "lightgbm": {
+    "aciertos": 409,
+    "n": 500,
+    "acierto_area": 0.9543673840142873,
+    "precision_area": 0.8328302783431848,
+    "captura_area": 0.7096422028637677
+   },
+   "votacion": {
+    "aciertos": 415,
+    "n": 500,
+    "acierto_area": 0.9592705892647112,
+    "precision_area": 0.9268279954675157,
+    "captura_area": 0.6663078701479797
+   },
+   "stacking": {
+    "aciertos": 403,
+    "n": 500,
+    "acierto_area": 0.9587457045201229,
+    "precision_area": 0.9250465639885527,
+    "captura_area": 0.6623972189311461
+   }
+  },
+  "salta_v21 1990": {
+   "logistica": {
+    "aciertos": 902,
+    "n": 999,
+    "acierto_area": 0.9764023929578186,
+    "precision_area": 0.6401842936387186,
+    "captura_area": 0.7459569775404403
+   },
+   "bosque": {
+    "aciertos": 906,
+    "n": 999,
+    "acierto_area": 0.9830958433622737,
+    "precision_area": 0.7462410791693084,
+    "captura_area": 0.7844153701607378
+   },
+   "extra_trees": {
+    "aciertos": 915,
+    "n": 999,
+    "acierto_area": 0.9820534656778183,
+    "precision_area": 0.7230363894700983,
+    "captura_area": 0.7908877253082707
+   },
+   "hist_gb": {
+    "aciertos": 910,
+    "n": 999,
+    "acierto_area": 0.9836241615786776,
+    "precision_area": 0.7788816414793314,
+    "captura_area": 0.743951807648754
+   },
+   "xgboost": {
+    "aciertos": 910,
+    "n": 999,
+    "acierto_area": 0.9820228763673274,
+    "precision_area": 0.7719167993766797,
+    "captura_area": 0.6913330336116421
+   },
+   "lightgbm": {
+    "aciertos": 898,
+    "n": 999,
+    "acierto_area": 0.9818364565906224,
+    "precision_area": 0.7423127395268166,
+    "captura_area": 0.7378950276683267
+   },
+   "votacion": {
+    "aciertos": 914,
+    "n": 999,
+    "acierto_area": 0.9834333669370456,
+    "precision_area": 0.7748539690654294,
+    "captura_area": 0.7432765393006304
+   },
+   "stacking": {
+    "aciertos": 912,
+    "n": 999,
+    "acierto_area": 0.9833944082069856,
+    "precision_area": 0.7755069194817369,
+    "captura_area": 0.7405753388218346
+   }
+  },
+  "san_juan_v18 2000": {
+   "logistica": {
+    "aciertos": 422,
+    "n": 500,
+    "acierto_area": 0.9935279977185348,
+    "precision_area": 0.5030569859909885,
+    "captura_area": 0.6003706116480252
+   },
+   "bosque": {
+    "aciertos": 424,
+    "n": 500,
+    "acierto_area": 0.993463996609109,
+    "precision_area": 0.49894209916188437,
+    "captura_area": 0.5942770343640169
+   },
+   "extra_trees": {
+    "aciertos": 399,
+    "n": 500,
+    "acierto_area": 0.9929944056658989,
+    "precision_area": 0.4711733114806132,
+    "captura_area": 0.6092444328064276
+   },
+   "hist_gb": {
+    "aciertos": 423,
+    "n": 500,
+    "acierto_area": 0.9935391910338035,
+    "precision_area": 0.5040040022524336,
+    "captura_area": 0.5672914868677463
+   },
+   "xgboost": {
+    "aciertos": 430,
+    "n": 500,
+    "acierto_area": 0.9938804813675876,
+    "precision_area": 0.5297013728803249,
+    "captura_area": 0.5471734531165386
+   },
+   "lightgbm": {
+    "aciertos": 419,
+    "n": 500,
+    "acierto_area": 0.9935789185591843,
+    "precision_area": 0.5069767764189999,
+    "captura_area": 0.5488903315528043
+   },
+   "votacion": {
+    "aciertos": 425,
+    "n": 500,
+    "acierto_area": 0.9935634646178485,
+    "precision_area": 0.5056250403847778,
+    "captura_area": 0.5724421221765434
+   },
+   "stacking": {
+    "aciertos": 429,
+    "n": 500,
+    "acierto_area": 0.9936908517118691,
+    "precision_area": 0.5141317586573643,
+    "captura_area": 0.5871200916418803
+   }
+  },
+  "santa_rosa_v18 1990": {
+   "logistica": {
+    "aciertos": 126,
+    "n": 158,
+    "acierto_area": 0.9369142046802462,
+    "precision_area": 0.7636080870917574,
+    "captura_area": 0.12038621337505355
+   },
+   "bosque": {
+    "aciertos": 132,
+    "n": 158,
+    "acierto_area": 0.93776432886059,
+    "precision_area": 0.8280873856523832,
+    "captura_area": 0.12048691467370158
+   },
+   "extra_trees": {
+    "aciertos": 129,
+    "n": 158,
+    "acierto_area": 0.9370211480126424,
+    "precision_area": 0.7679991869993812,
+    "captura_area": 0.12132171384510265
+   },
+   "hist_gb": {
+    "aciertos": 134,
+    "n": 158,
+    "acierto_area": 0.9381681027005571,
+    "precision_area": 0.8628899921609617,
+    "captura_area": 0.12048691467370158
+   },
+   "xgboost": {
+    "aciertos": 135,
+    "n": 158,
+    "acierto_area": 0.9381750314235011,
+    "precision_area": 0.8640382117568192,
+    "captura_area": 0.12038621337505355
+   },
+   "lightgbm": {
+    "aciertos": 135,
+    "n": 158,
+    "acierto_area": 0.9381750314235011,
+    "precision_area": 0.8635127502458005,
+    "captura_area": 0.12048691467370158
+   },
+   "votacion": {
+    "aciertos": 133,
+    "n": 158,
+    "acierto_area": 0.9373813411894548,
+    "precision_area": 0.7975751135156024,
+    "captura_area": 0.12048691467370158
+   },
+   "stacking": {
+    "aciertos": 132,
+    "n": 158,
+    "acierto_area": 0.93776432886059,
+    "precision_area": 0.8289981894990947,
+    "captura_area": 0.12028551207640553
+   }
+  },
+  "tucuman_v21 1990": {
+   "logistica": {
+    "aciertos": 470,
+    "n": 600,
+    "acierto_area": 0.9896419443006313,
+    "precision_area": 0.781579668500054,
+    "captura_area": 0.9899829921597301
+   },
+   "bosque": {
+    "aciertos": 503,
+    "n": 600,
+    "acierto_area": 0.9944865547348483,
+    "precision_area": 0.8745033410414167,
+    "captura_area": 0.9893889844406385
+   },
+   "extra_trees": {
+    "aciertos": 503,
+    "n": 600,
+    "acierto_area": 0.9941123355042906,
+    "precision_area": 0.8688006744567971,
+    "captura_area": 0.9859365885090162
+   },
+   "hist_gb": {
+    "aciertos": 494,
+    "n": 600,
+    "acierto_area": 0.9898525332595889,
+    "precision_area": 0.7837280044250968,
+    "captura_area": 0.9932373855183219
+   },
+   "xgboost": {
+    "aciertos": 504,
+    "n": 600,
+    "acierto_area": 0.9939378776740363,
+    "precision_area": 0.8695634341070809,
+    "captura_area": 0.9790849536083875
+   },
+   "lightgbm": {
+    "aciertos": 493,
+    "n": 600,
+    "acierto_area": 0.9895461815845289,
+    "precision_area": 0.784703291565536,
+    "captura_area": 0.9793819574679336
+   },
+   "votacion": {
+    "aciertos": 506,
+    "n": 600,
+    "acierto_area": 0.994497285886778,
+    "precision_area": 0.8720708184483615,
+    "captura_area": 0.9934353880913523
+   },
+   "stacking": {
+    "aciertos": 517,
+    "n": 600,
+    "acierto_area": 0.9954540320514853,
+    "precision_area": 0.8984788982266887,
+    "captura_area": 0.985540583362955
+   }
+  },
+  "todas": {
+   "logistica": {
+    "aciertos": 4396,
+    "n": 5357,
+    "acierto_area": 0.9761173809489294,
+    "precision_area": 0.8304087595698079,
+    "captura_area": 0.6718278616833205
+   },
+   "bosque": {
+    "aciertos": 4467,
+    "n": 5357,
+    "acierto_area": 0.9772983481189671,
+    "precision_area": 0.8643048126238795,
+    "captura_area": 0.6614885259125465
+   },
+   "extra_trees": {
+    "aciertos": 4437,
+    "n": 5357,
+    "acierto_area": 0.9774638067171335,
+    "precision_area": 0.8668353052317316,
+    "captura_area": 0.6626581197601228
+   },
+   "hist_gb": {
+    "aciertos": 4470,
+    "n": 5357,
+    "acierto_area": 0.9764959179363664,
+    "precision_area": 0.8276193701441299,
+    "captura_area": 0.6845886665391512
+   },
+   "xgboost": {
+    "aciertos": 4489,
+    "n": 5357,
+    "acierto_area": 0.9770969612234751,
+    "precision_area": 0.8693050816562141,
+    "captura_area": 0.651688680604195
+   },
+   "lightgbm": {
+    "aciertos": 4449,
+    "n": 5357,
+    "acierto_area": 0.9754737666769286,
+    "precision_area": 0.8217550221054988,
+    "captura_area": 0.6666921786422605
+   },
+   "votacion": {
+    "aciertos": 4491,
+    "n": 5357,
+    "acierto_area": 0.9774420992278199,
+    "precision_area": 0.8697827971631249,
+    "captura_area": 0.6591139558620736
+   },
+   "stacking": {
+    "aciertos": 4478,
+    "n": 5357,
+    "acierto_area": 0.9774373891277769,
+    "precision_area": 0.8743236166292012,
+    "captura_area": 0.6544104849800079
+   }
+  }
+ },
+ "modelos_ciudad_afuera": {
+  "cordoba_v21 1990": {
+   "logistica": {
+    "aciertos": 489,
+    "n": 600,
+    "acierto_area": 0.9912904986140267,
+    "precision_area": 0.9704819302952881,
+    "captura_area": 0.8532523026859323
+   },
+   "bosque": {
+    "aciertos": 509,
+    "n": 600,
+    "acierto_area": 0.9887234653009648,
+    "precision_area": 0.9104109192971991,
+    "captura_area": 0.8611387956258922
+   },
+   "extra_trees": {
+    "aciertos": 507,
+    "n": 600,
+    "acierto_area": 0.9887525736401345,
+    "precision_area": 0.9083082774991298,
+    "captura_area": 0.8642162611133645
+   },
+   "hist_gb": {
+    "aciertos": 512,
+    "n": 600,
+    "acierto_area": 0.9913266246312704,
+    "precision_area": 0.9170300454425362,
+    "captura_area": 0.9103849435229258
+   },
+   "xgboost": {
+    "aciertos": 517,
+    "n": 600,
+    "acierto_area": 0.9881896950951735,
+    "precision_area": 0.9148277604912433,
+    "captura_area": 0.8444325591110512
+   },
+   "lightgbm": {
+    "aciertos": 508,
+    "n": 600,
+    "acierto_area": 0.9885561251397478,
+    "precision_area": 0.9136829444648384,
+    "captura_area": 0.8537337255680478
+   },
+   "votacion": {
+    "aciertos": 506,
+    "n": 600,
+    "acierto_area": 0.9885043915541168,
+    "precision_area": 0.9104865630262804,
+    "captura_area": 0.8562340037338482
+   },
+   "stacking": {
+    "aciertos": 507,
+    "n": 600,
+    "acierto_area": 0.9884292059409312,
+    "precision_area": 0.9102464192130049,
+    "captura_area": 0.8548553118367617
+   }
+  },
+  "corrientes_v18 1990": {
+   "logistica": {
+    "aciertos": 766,
+    "n": 1000,
+    "acierto_area": 0.920898199341736,
+    "precision_area": 0.849626275400222,
+    "captura_area": 0.45813494864376475
+   },
+   "bosque": {
+    "aciertos": 773,
+    "n": 1000,
+    "acierto_area": 0.9261109182167387,
+    "precision_area": 0.9701931181979032,
+    "captura_area": 0.43135453096433485
+   },
+   "extra_trees": {
+    "aciertos": 768,
+    "n": 1000,
+    "acierto_area": 0.9285464130231055,
+    "precision_area": 0.9671823718495566,
+    "captura_area": 0.4526410496604192
+   },
+   "hist_gb": {
+    "aciertos": 763,
+    "n": 1000,
+    "acierto_area": 0.925111263370548,
+    "precision_area": 0.8986129155516484,
+    "captura_area": 0.46240051090374423
+   },
+   "xgboost": {
+    "aciertos": 753,
+    "n": 1000,
+    "acierto_area": 0.9224628281517764,
+    "precision_area": 0.9302825774945359,
+    "captura_area": 0.42091686112304777
+   },
+   "lightgbm": {
+    "aciertos": 767,
+    "n": 1000,
+    "acierto_area": 0.9255901372895714,
+    "precision_area": 0.9311753014326225,
+    "captura_area": 0.447042535817334
+   },
+   "votacion": {
+    "aciertos": 775,
+    "n": 1000,
+    "acierto_area": 0.9261817858387894,
+    "precision_area": 0.9699642024780105,
+    "captura_area": 0.4320387505069349
+   },
+   "stacking": {
+    "aciertos": 756,
+    "n": 1000,
+    "acierto_area": 0.924584009246262,
+    "precision_area": 0.9704149590343643,
+    "captura_area": 0.41884671812671964
+   }
+  },
+  "corrientes_v18 2000": {
+   "logistica": {
+    "aciertos": 376,
+    "n": 500,
+    "acierto_area": 0.9623326590569921,
+    "precision_area": 0.9228896525526005,
+    "captura_area": 0.6363813314417959
+   },
+   "bosque": {
+    "aciertos": 377,
+    "n": 500,
+    "acierto_area": 0.9598864924959232,
+    "precision_area": 0.9250462860250427,
+    "captura_area": 0.605178542299734
+   },
+   "extra_trees": {
+    "aciertos": 376,
+    "n": 500,
+    "acierto_area": 0.961090466467221,
+    "precision_area": 0.9196438691497045,
+    "captura_area": 0.623987162235231
+   },
+   "hist_gb": {
+    "aciertos": 373,
+    "n": 500,
+    "acierto_area": 0.9609922993087826,
+    "precision_area": 0.9331424323636577,
+    "captura_area": 0.6122444835459162
+   },
+   "xgboost": {
+    "aciertos": 366,
+    "n": 500,
+    "acierto_area": 0.9580359679055057,
+    "precision_area": 0.9385863128834744,
+    "captura_area": 0.5731703840833208
+   },
+   "lightgbm": {
+    "aciertos": 370,
+    "n": 500,
+    "acierto_area": 0.9653863773483553,
+    "precision_area": 0.9352009739779912,
+    "captura_area": 0.6629330372138387
+   },
+   "votacion": {
+    "aciertos": 372,
+    "n": 500,
+    "acierto_area": 0.9600523174333275,
+    "precision_area": 0.9306861985400795,
+    "captura_area": 0.6028775231796647
+   },
+   "stacking": {
+    "aciertos": 366,
+    "n": 500,
+    "acierto_area": 0.959808173219896,
+    "precision_area": 0.9347908924747718,
+    "captura_area": 0.5969157703331315
+   }
+  },
+  "mar_del_plata_v18 1990": {
+   "logistica": {
+    "aciertos": 349,
+    "n": 500,
+    "acierto_area": 0.9357214999660116,
+    "precision_area": 0.752974604912252,
+    "captura_area": 0.4966392498556164
+   },
+   "bosque": {
+    "aciertos": 343,
+    "n": 500,
+    "acierto_area": 0.9347768475049951,
+    "precision_area": 0.7489335406985475,
+    "captura_area": 0.48726289793184385
+   },
+   "extra_trees": {
+    "aciertos": 352,
+    "n": 500,
+    "acierto_area": 0.9350222817359461,
+    "precision_area": 0.7503636881711725,
+    "captura_area": 0.48921711589177413
+   },
+   "hist_gb": {
+    "aciertos": 349,
+    "n": 500,
+    "acierto_area": 0.9356998329866155,
+    "precision_area": 0.7552207437908139,
+    "captura_area": 0.4934045937291292
+   },
+   "xgboost": {
+    "aciertos": 356,
+    "n": 500,
+    "acierto_area": 0.935102474310507,
+    "precision_area": 0.7560966824811937,
+    "captura_area": 0.48314664910257293
+   },
+   "lightgbm": {
+    "aciertos": 345,
+    "n": 500,
+    "acierto_area": 0.9356196404120545,
+    "precision_area": 0.755612775290739,
+    "captura_area": 0.49167496903365676
+   },
+   "votacion": {
+    "aciertos": 349,
+    "n": 500,
+    "acierto_area": 0.9356998329866154,
+    "precision_area": 0.7547084617997648,
+    "captura_area": 0.4940615931674552
+   },
+   "stacking": {
+    "aciertos": 349,
+    "n": 500,
+    "acierto_area": 0.9394117356670733,
+    "precision_area": 0.8092876421092539,
+    "captura_area": 0.4866394592036129
+   }
+  },
+  "rosario_v21 1990": {
+   "logistica": {
+    "aciertos": 412,
+    "n": 500,
+    "acierto_area": 0.9635127946089788,
+    "precision_area": 0.9249978684642776,
+    "captura_area": 0.7116410448646417
+   },
+   "bosque": {
+    "aciertos": 405,
+    "n": 500,
+    "acierto_area": 0.9580050988240905,
+    "precision_area": 0.9250681069277493,
+    "captura_area": 0.6547357058545749
+   },
+   "extra_trees": {
+    "aciertos": 399,
+    "n": 500,
+    "acierto_area": 0.9589271914022136,
+    "precision_area": 0.9264949901038017,
+    "captura_area": 0.6630509276739657
+   },
+   "hist_gb": {
+    "aciertos": 401,
+    "n": 500,
+    "acierto_area": 0.9497237662139921,
+    "precision_area": 0.823126302742982,
+    "captura_area": 0.6663407481563124
+   },
+   "xgboost": {
+    "aciertos": 392,
+    "n": 500,
+    "acierto_area": 0.9485817480619315,
+    "precision_area": 0.8232094506318417,
+    "captura_area": 0.6524428874906236
+   },
+   "lightgbm": {
+    "aciertos": 402,
+    "n": 500,
+    "acierto_area": 0.9495658318207472,
+    "precision_area": 0.8228811067375993,
+    "captura_area": 0.6647393543075963
+   },
+   "votacion": {
+    "aciertos": 407,
+    "n": 500,
+    "acierto_area": 0.9590707496652819,
+    "precision_area": 0.926245960592456,
+    "captura_area": 0.6647393543075963
+   },
+   "stacking": {
+    "aciertos": 399,
+    "n": 500,
+    "acierto_area": 0.9577707971199767,
+    "precision_area": 0.9250814586212245,
+    "captura_area": 0.6523065376932099
+   }
+  },
+  "salta_v21 1990": {
+   "logistica": {
+    "aciertos": 899,
+    "n": 999,
+    "acierto_area": 0.9775303387705365,
+    "precision_area": 0.659503391085741,
+    "captura_area": 0.7419261296906855
+   },
+   "bosque": {
+    "aciertos": 896,
+    "n": 999,
+    "acierto_area": 0.9803542350019157,
+    "precision_area": 0.7085122007073836,
+    "captura_area": 0.7466113565632759
+   },
+   "extra_trees": {
+    "aciertos": 904,
+    "n": 999,
+    "acierto_area": 0.9819693573225402,
+    "precision_area": 0.7219921090292636,
+    "captura_area": 0.7895579508510098
+   },
+   "hist_gb": {
+    "aciertos": 893,
+    "n": 999,
+    "acierto_area": 0.9804419861086154,
+    "precision_area": 0.6995138465033847,
+    "captura_area": 0.7747639526503456
+   },
+   "xgboost": {
+    "aciertos": 896,
+    "n": 999,
+    "acierto_area": 0.9776654224808917,
+    "precision_area": 0.6648130846020341,
+    "captura_area": 0.73157842742058
+   },
+   "lightgbm": {
+    "aciertos": 890,
+    "n": 999,
+    "acierto_area": 0.9747330194789015,
+    "precision_area": 0.6098290948318728,
+    "captura_area": 0.7747431904113595
+   },
+   "votacion": {
+    "aciertos": 912,
+    "n": 999,
+    "acierto_area": 0.9808872843404931,
+    "precision_area": 0.7196439462805282,
+    "captura_area": 0.7448244824609374
+   },
+   "stacking": {
+    "aciertos": 911,
+    "n": 999,
+    "acierto_area": 0.9794127089659027,
+    "precision_area": 0.7070016991682491,
+    "captura_area": 0.7045790886519995
+   }
+  },
+  "san_juan_v18 2000": {
+   "logistica": {
+    "aciertos": 413,
+    "n": 500,
+    "acierto_area": 0.99298965832078,
+    "precision_area": 0.4708307039529164,
+    "captura_area": 0.6075275543701618
+   },
+   "bosque": {
+    "aciertos": 408,
+    "n": 500,
+    "acierto_area": 0.9932792427042891,
+    "precision_area": 0.48831206402560845,
+    "captura_area": 0.6446192939771199
+   },
+   "extra_trees": {
+    "aciertos": 387,
+    "n": 500,
+    "acierto_area": 0.9926722147746868,
+    "precision_area": 0.4570323506790464,
+    "captura_area": 0.6592972634424568
+   },
+   "hist_gb": {
+    "aciertos": 419,
+    "n": 500,
+    "acierto_area": 0.9934981916797456,
+    "precision_area": 0.5011556394201359,
+    "captura_area": 0.5908432774914855
+   },
+   "xgboost": {
+    "aciertos": 417,
+    "n": 500,
+    "acierto_area": 0.9933856434022298,
+    "precision_area": 0.49392328851497924,
+    "captura_area": 0.5908432774914855
+   },
+   "lightgbm": {
+    "aciertos": 415,
+    "n": 500,
+    "acierto_area": 0.9934477575581476,
+    "precision_area": 0.49794067122678154,
+    "captura_area": 0.6058106759338961
+   },
+   "votacion": {
+    "aciertos": 414,
+    "n": 500,
+    "acierto_area": 0.9933501765029163,
+    "precision_area": 0.49191184220878065,
+    "captura_area": 0.6075275543701618
+   },
+   "stacking": {
+    "aciertos": 414,
+    "n": 500,
+    "acierto_area": 0.9933482895494081,
+    "precision_area": 0.49203391302514304,
+    "captura_area": 0.625928709685104
+   }
+  },
+  "santa_rosa_v18 1990": {
+   "logistica": {
+    "aciertos": 129,
+    "n": 158,
+    "acierto_area": 0.9369349908490782,
+    "precision_area": 0.7640602045624636,
+    "captura_area": 0.12068831727099764
+   },
+   "bosque": {
+    "aciertos": 132,
+    "n": 158,
+    "acierto_area": 0.93776432886059,
+    "precision_area": 0.8285421563309828,
+    "captura_area": 0.12038621337505355
+   },
+   "extra_trees": {
+    "aciertos": 128,
+    "n": 158,
+    "acierto_area": 0.9369855002351769,
+    "precision_area": 0.7654885999484327,
+    "captura_area": 0.12132171384510265
+   },
+   "hist_gb": {
+    "aciertos": 133,
+    "n": 158,
+    "acierto_area": 0.937771257583534,
+    "precision_area": 0.8286609051763075,
+    "captura_area": 0.12048691467370158
+   },
+   "xgboost": {
+    "aciertos": 134,
+    "n": 158,
+    "acierto_area": 0.9377781863064779,
+    "precision_area": 0.8296922148461073,
+    "captura_area": 0.12038621337505355
+   },
+   "lightgbm": {
+    "aciertos": 131,
+    "n": 158,
+    "acierto_area": 0.937757400137646,
+    "precision_area": 0.8288794274843735,
+    "captura_area": 0.1201848107777575
+   },
+   "votacion": {
+    "aciertos": 133,
+    "n": 158,
+    "acierto_area": 0.937771257583534,
+    "precision_area": 0.8286609051763075,
+    "captura_area": 0.12048691467370158
+   },
+   "stacking": {
+    "aciertos": 131,
+    "n": 158,
+    "acierto_area": 0.937757400137646,
+    "precision_area": 0.8288794274843735,
+    "captura_area": 0.1201848107777575
+   }
+  },
+  "tucuman_v21 1990": {
+   "logistica": {
+    "aciertos": 451,
+    "n": 600,
+    "acierto_area": 0.9891997611078518,
+    "precision_area": 0.7732780255548507,
+    "captura_area": 0.991907192698572
+   },
+   "bosque": {
+    "aciertos": 484,
+    "n": 600,
+    "acierto_area": 0.9943471461664853,
+    "precision_area": 0.8712073875686439,
+    "captura_area": 0.9898839908732148
+   },
+   "extra_trees": {
+    "aciertos": 496,
+    "n": 600,
+    "acierto_area": 0.9941496660215475,
+    "precision_area": 0.86939885269656,
+    "captura_area": 0.986233592368562
+   },
+   "hist_gb": {
+    "aciertos": 452,
+    "n": 600,
+    "acierto_area": 0.9849757293695826,
+    "precision_area": 0.7087179118571388,
+    "captura_area": 0.9918081914120567
+   },
+   "xgboost": {
+    "aciertos": 470,
+    "n": 600,
+    "acierto_area": 0.9854767053834784,
+    "precision_area": 0.71577919813748,
+    "captura_area": 0.991907192698572
+   },
+   "lightgbm": {
+    "aciertos": 458,
+    "n": 600,
+    "acierto_area": 0.9850595615452017,
+    "precision_area": 0.7098651416807187,
+    "captura_area": 0.991907192698572
+   },
+   "votacion": {
+    "aciertos": 465,
+    "n": 600,
+    "acierto_area": 0.9896240590474151,
+    "precision_area": 0.7804663721100407,
+    "captura_area": 0.9918081914120567
+   },
+   "stacking": {
+    "aciertos": 486,
+    "n": 600,
+    "acierto_area": 0.9941138955151149,
+    "precision_area": 0.8662854411770591,
+    "captura_area": 0.989883990873215
+   }
+  },
+  "todas": {
+   "logistica": {
+    "aciertos": 4284,
+    "n": 5357,
+    "acierto_area": 0.9763157111933765,
+    "precision_area": 0.8388601424335455,
+    "captura_area": 0.6665225292093023
+   },
+   "bosque": {
+    "aciertos": 4327,
+    "n": 5357,
+    "acierto_area": 0.9763318507499987,
+    "precision_area": 0.8509681666778186,
+    "captura_area": 0.6531981092959095
+   },
+   "extra_trees": {
+    "aciertos": 4317,
+    "n": 5357,
+    "acierto_area": 0.9765219127587964,
+    "precision_area": 0.8474329571779109,
+    "captura_area": 0.6616200458375652
+   },
+   "hist_gb": {
+    "aciertos": 4295,
+    "n": 5357,
+    "acierto_area": 0.9749051644022487,
+    "precision_area": 0.8069176908397321,
+    "captura_area": 0.6717376514727484
+   },
+   "xgboost": {
+    "aciertos": 4301,
+    "n": 5357,
+    "acierto_area": 0.9735693159368272,
+    "precision_area": 0.8023214017058292,
+    "captura_area": 0.643525250711383
+   },
+   "lightgbm": {
+    "aciertos": 4286,
+    "n": 5357,
+    "acierto_area": 0.9737238302520437,
+    "precision_area": 0.7937063134706431,
+    "captura_area": 0.6593569281753063
+   },
+   "votacion": {
+    "aciertos": 4333,
+    "n": 5357,
+    "acierto_area": 0.975838382326333,
+    "precision_area": 0.839701215248948,
+    "captura_area": 0.6540431216478378
+   },
+   "stacking": {
+    "aciertos": 4319,
+    "n": 5357,
+    "acierto_area": 0.9764057076290363,
+    "precision_area": 0.8591368292940884,
+    "captura_area": 0.6461899617709229
+   }
+  }
+ },
+ "km2": {
+  "cordoba_v21 1990": {
+   "gisd30": 197.41696354731857,
+   "h": 241.281694320085,
+   "h_v1": 247.09056626814106,
+   "h_v3": 245.82483036754883,
+   "h_v2": 247.09056626814106,
+   "h_v3_ml": 280.61860399934494
+  },
+  "corrientes_v18 1990": {
+   "gisd30": 36.076232569329,
+   "h": 42.182480649112044,
+   "h_v1": 43.525711083894656,
+   "h_v3": 42.92121234362696,
+   "h_v2": 43.525711083894656,
+   "h_v3_ml": 45.66172675181522
+  },
+  "corrientes_v18 2000": {
+   "gisd30": 43.1178773247514,
+   "h": 51.45792712270432,
+   "h_v1": 52.92509139061634,
+   "h_v3": 52.17574782345685,
+   "h_v2": 52.92509139061634,
+   "h_v3_ml": 50.17719809325626
+  },
+  "mar_del_plata_v18 1990": {
+   "gisd30": 114.03644616465765,
+   "h": 119.9450098248555,
+   "h_v1": 126.21999603762377,
+   "h_v3": 124.4534441726581,
+   "h_v2": 126.21999603762377,
+   "h_v3_ml": 136.68908352613667
+  },
+  "rosario_v21 1990": {
+   "gisd30": 152.53464561479603,
+   "h": 173.34861726871193,
+   "h_v1": 176.90435243315707,
+   "h_v3": 176.44514125719684,
+   "h_v2": 176.90435243315707,
+   "h_v3_ml": 216.30016926019388
+  },
+  "salta_v21 1990": {
+   "gisd30": 49.65300287883019,
+   "h": 67.90287597166866,
+   "h_v1": 72.30773785382448,
+   "h_v3": 70.34972082963114,
+   "h_v2": 67.90287597166866,
+   "h_v3_ml": 96.38205771876825
+  },
+  "san_juan_v18 2000": {
+   "gisd30": 116.62303875913464,
+   "h": 127.979057364401,
+   "h_v1": 137.64767516836235,
+   "h_v3": 134.65224657488963,
+   "h_v2": 127.979057364401,
+   "h_v3_ml": 141.36768822952385
+  },
+  "santa_rosa_v18 1990": {
+   "gisd30": 16.559335858585857,
+   "h": 18.875213636363636,
+   "h_v1": 19.35926268237935,
+   "h_v3": 19.291783726150392,
+   "h_v2": 18.875213636363636,
+   "h_v3_ml": 28.68035583613917
+  },
+  "tucuman_v21 1990": {
+   "gisd30": 102.07214448221309,
+   "h": 142.56692797765277,
+   "h_v1": 144.73426204018432,
+   "h_v3": 144.22286860969933,
+   "h_v2": 144.73426204018432,
+   "h_v3_ml": 184.93952650355047
+  }
+ },
+ "referencia": {
+  "cordoba_v21 1990": {
+   "km2": 304.06309692276506,
+   "ic95": [
+    230.8705784140678,
+    377.2556154314623
+   ]
+  },
+  "corrientes_v18 1990": {
+   "km2": 89.24398821727706,
+   "ic95": [
+    71.01465011368276,
+    107.47332632087137
+   ]
+  },
+  "corrientes_v18 2000": {
+   "km2": 63.50055502197686,
+   "ic95": [
+    44.0187563062038,
+    82.98235373774992
+   ]
+  },
+  "mar_del_plata_v18 1990": {
+   "km2": 172.69310162653275,
+   "ic95": [
+    110.22248379919056,
+    235.16371945387493
+   ]
+  },
+  "rosario_v21 1990": {
+   "km2": 255.60747394039765,
+   "ic95": [
+    195.57901566010474,
+    315.63593222069056
+   ]
+  },
+  "salta_v21 1990": {
+   "km2": 93.96101583382571,
+   "ic95": [
+    71.628798992191,
+    116.29323267546043
+   ]
+  },
+  "san_juan_v18 2000": {
+   "km2": 31.95116041806742,
+   "ic95": [
+    12.877869440403526,
+    51.02445139573132
+   ]
+  },
+  "santa_rosa_v18 1990": {
+   "km2": 120.61624114367605,
+   "ic95": [
+    -55.823136067542706,
+    297.0556183548948
+   ]
+  },
+  "tucuman_v21 1990": {
+   "km2": 130.32747336913775,
+   "ic95": [
+    99.87747342039194,
+    160.77747331788356
+   ]
+  }
+ }
+}

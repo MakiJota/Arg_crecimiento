@@ -27,3 +27,6 @@ pruebas/diagnostico_huellas/ciudades/
 
 # perimetros revisados (paso 24): sus reportes por ciudad son exploratorios y no se suben
 pruebas/*/*_rev/
+
+# final_rules: cache de los modelos y densidades en la grilla (5 GB), se rehace con los pasos 67*
+final_rules/cache/

@@ -293,8 +293,12 @@ body.sin-izq.sin-der main { grid-template-columns: 1fr 0; }
       <div class="f-it"><span>Agglomeration</span><select id="ciudad"></select></div>
       <div class="f-it"><span>Year</span><div class="f-anios" id="f-anios"></div><select id="anio" hidden></select></div>
       <div class="f-it" style="display:none"><span>Version</span><select id="version" title="Which processing of GISD30 the map shows"><option value="">Live rules (left panel)</option></select></div>
-      <div class="f-it"><label title="GISD30 as it comes, before any rule, in red under the result"><input type="checkbox" id="gisd-rojo"> GISD30 original (red)</label></div>
-      <div class="f-it"><label title="WSF Evolution (DLR, 30 m, Landsat, 1985-2015), built-up by the selected year; 2020 shows 2015, its last year (step 57e)"><input type="checkbox" id="wsf-amar"> WSF Evolution (yellow)</label></div>
+      <div class="f-it"><label title="GISD30 as it comes, before any rule, in red under the result"><input type="checkbox" id="gisd-rojo"> GISD30 original (red)</label><input type="range" class="op-capa" data-capa="gisd" min="0" max="100" value="15" title="Transparency of this layer" style="width:70px;vertical-align:middle;margin-left:6px"></div>
+      <div class="f-it"><label title="WSF (DLR): WSF Evolution 30 m for 1990, 2000 and 2010 (step 57e); for 2020, WSF 2019 at 10 m, cells at least half built (step 57f)"><input type="checkbox" id="wsf-amar"> WSF Evolution (yellow)</label><input type="range" class="op-capa" data-capa="wsf" min="0" max="100" value="20" title="Transparency of this layer" style="width:70px;vertical-align:middle;margin-left:6px"></div>
+      <div class="f-it"><label id="hv2-lab" title="h_v2 (step 67c): in dry cities it is H; elsewhere H plus the GISD30 cells H removed for having no Overture building within 30 m or by the rule-3 trim. Cell by cell on H's final layer, not a rerun of the rules."><input type="checkbox" id="hv2-on"> h_v2 (violet; orange = added to H)</label><input type="range" class="op-capa" data-capa="hv2" min="0" max="100" value="25" title="Transparency of this layer" style="width:70px;vertical-align:middle;margin-left:6px"></div>
+      <div class="f-it"><label id="hv4-lab" title="h_v4 (step 67e): H minus the cells with no WSF Evolution cell within 165 m in that year, and the cells that are water (Overture water >= 25 %) or ESA wetland. Removed in a year means removed in every earlier year (no demolitions). Cell by cell on H's final layer."><input type="checkbox" id="hv4-on"> h_v4 (blue; black = removed from H)</label><input type="range" class="op-capa" data-capa="hv4" min="0" max="100" value="20" title="Transparency of this layer" style="width:70px;vertical-align:middle;margin-left:6px"></div>
+      <div class="f-it"><label id="ml-lab" title="Region model (step 67q --region): h_v3, but in uncertain cells (added, removed, or within 1 km of H) a logistic regression trained on the SPOT hand labels of the labelled cities in the same region (dry or humid) decides which of H's cells to REMOVE (it never adds); a cell removed in 2000 is removed in 1990 too; then cells with no WSF within 165 m, water or wetland are removed. 1990 and 2000, all agglomerations. In labelled cities the model has seen that city's own labels."><input type="checkbox" id="ml-on"> Region model (green; pink = H cells it removes)</label><input type="range" class="op-capa" data-capa="ml" min="0" max="100" value="20" title="Transparency of this layer" style="width:70px;vertical-align:middle;margin-left:6px"></div>
+      <div class="f-it"><label title="Show or hide the H result itself (the coloured classes), to look at the other layers alone"><input type="checkbox" id="h-on" checked> H (result) · its transparency is the Result transparency slider</label></div>
       <div class="f-it f-mas"><span>Show</span><select id="capa">
         <option value="res">Result</option>
         <option value="lim">Result + tract limits</option>
@@ -2710,6 +2714,10 @@ async function iniciar() {
   armarReglas(); marcarPreset(); bloquearReglas();
   $("gisd-rojo").onchange = e => { st.gisdRojo = e.target.checked; pintarGisd(); guardarHash(); };
   $("wsf-amar").onchange = e => { st.wsfOn = e.target.checked; pintarWsf(); };
+  $("hv2-on").onchange = e => { st.hv2On = e.target.checked; pintarHv2(); };
+  $("hv4-on").onchange = e => { st.hv4On = e.target.checked; pintarHv4(); };
+  $("ml-on").onchange = e => { st.mlOn = e.target.checked; pintarMl(); };
+  $("h-on").onchange = e => { st.hOff = !e.target.checked; map.getPane("clases").style.display = st.hOff ? "none" : ""; };
   if (vistaInicial === "reglas") { mPrevio = st.m; st.m = "reg"; document.body.classList.add("modo-reglas");
     document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.vista === "reglas")); }
 
@@ -2756,6 +2764,9 @@ async function iniciar() {
 // ================= corrida H precalculada (57c_visor_h_html.py): estas funciones reemplazan a las del motor =================
 const DATOS_H = "datos_h/";
 map.createPane("wsf").style.zIndex = 415; map.getPane("wsf").style.pointerEvents = "none";
+map.createPane("hv2").style.zIndex = 414; map.getPane("hv2").style.pointerEvents = "none";
+map.createPane("hv4").style.zIndex = 4135; map.getPane("hv4").style.pointerEvents = "none";
+map.createPane("hml").style.zIndex = 413; map.getPane("hml").style.pointerEvents = "none";
 let IH = null;
 const PRE = {};
 // etapa (0-4) en la que cambia cada clase: regla 0 (y nucleo), 1, 2, y 3 + pasos 53 y 51
@@ -2846,10 +2857,11 @@ function pintarMBcaja() {
 const WSF_IMG = {};
 let capaW = null, capaWclave = null;
 async function pintarWsf() {
-  // WSF Evolution (paso 57e): R = bits 1 1990, 2 2000, 4 2010, 8 2015; el anio 2020 muestra 2015
+  // WSF Evolution (paso 57e): R = bits 1 1990, 2 2000, 4 2010, 8 2015; WSF 2019 (paso 57f): bit 16.
+  // El anio 2020 muestra WSF 2019 si esta, si no 2015
   const a = IH && IH.aglos[st.slug], c = ciudad();
   const x = $("wsf-amar"); if (x) { x.checked = !!st.wsfOn; x.disabled = !(a && a.wsf && a.wsf.length); }
-  const bit = { 1990: 1, 2000: 2, 2010: 4, 2020: 8 }[st.anio];
+  const bit = { 1990: 1, 2000: 2, 2010: 4, 2020: (a && a.wsf && a.wsf.includes(2019)) ? 16 : 8 }[st.anio];
   const clave = st.wsfOn && a && a.wsf && a.wsf.length && bit ? st.slug + st.anio : null;
   if (clave === capaWclave) return;
   if (capaW) { map.removeLayer(capaW); capaW = null; }
@@ -2866,11 +2878,115 @@ async function pintarWsf() {
   const cx = lz.getContext("2d"), img = cx.createImageData(D.width, D.height), d = img.data, v = D.data;
   for (let j = 0; j < v.length; j += 4) if (v[j] & bit) { d[j] = 255; d[j + 1] = 214; d[j + 2] = 0; d[j + 3] = 255; }
   cx.putImageData(img, 0, 0);
-  capaW = L.svgOverlay(lz, c.limites, { pane: "wsf", interactive: false, opacity: 0.8 }).addTo(map);
+  capaW = L.svgOverlay(lz, c.limites, { pane: "wsf", interactive: false, opacity: OPC.wsf }).addTo(map);
+}
+const HV2_IMG = {};
+let capaV2 = null, capaV2clave = null;
+async function pintarHv2() {
+  // h_v2 (paso 67c): R = construido, G = agregado sobre H; bits 1 1990, 2 2000, 4 2010, 8 2020
+  const a = IH && IH.aglos[st.slug], c = ciudad(), x = $("hv2-on"), lab = $("hv2-lab");
+  if (x) { x.checked = !!st.hv2On; x.disabled = !(a && a.hv2); }
+  if (lab && a && a.hv2) {
+    const k = a.hv2.km2[st.anio], t = lab.childNodes[lab.childNodes.length - 1];
+    t.textContent = a.hv2.seca ? " h_v2 (dry city: same as H)" : ` h_v2 (violet; orange = added to H: +${(k[1] - k[0]).toFixed(1)} km²)`;
+  }
+  const bit = { 1990: 1, 2000: 2, 2010: 4, 2020: 8 }[st.anio];
+  const clave = st.hv2On && a && a.hv2 ? st.slug + st.anio : null;
+  if (clave === capaV2clave) return;
+  if (capaV2) { map.removeLayer(capaV2); capaV2 = null; }
+  capaV2clave = clave; if (!clave) return;
+  const slug = st.slug;
+  if (!HV2_IMG[slug]) {
+    HV2_IMG[slug] = await new Promise((ok, mal) => { const im = new Image(); im.onload = () => {
+      const k = document.createElement("canvas"); k.width = im.width; k.height = im.height;
+      const g = k.getContext("2d"); g.drawImage(im, 0, 0); ok(g.getImageData(0, 0, im.width, im.height)); };
+      im.onerror = mal; im.src = `${DATOS_H}${slug}/hv2.png`; });
+  }
+  if (capaV2clave !== clave) return;
+  const D = HV2_IMG[slug], lz = document.createElement("canvas"); lz.width = D.width; lz.height = D.height; lz.className = "pixelado";
+  const cx = lz.getContext("2d"), img = cx.createImageData(D.width, D.height), d = img.data, v = D.data;
+  for (let j = 0; j < v.length; j += 4) {
+    if (v[j + 1] & bit) { d[j] = 245; d[j + 1] = 130; d[j + 2] = 0; d[j + 3] = 255; }
+    else if (v[j] & bit) { d[j] = 128; d[j + 1] = 60; d[j + 2] = 200; d[j + 3] = 255; }
+  }
+  cx.putImageData(img, 0, 0);
+  capaV2 = L.svgOverlay(lz, c.limites, { pane: "hv2", interactive: false, opacity: OPC.hv2 }).addTo(map);
+}
+const HV4_IMG = {};
+let capaV4 = null, capaV4clave = null;
+async function pintarHv4() {
+  // h_v4 (paso 67e): R = construido, G = celdas de H que saca; bits 1 1990, 2 2000, 4 2010, 8 2020
+  const a = IH && IH.aglos[st.slug], c = ciudad(), x = $("hv4-on"), lab = $("hv4-lab");
+  if (x) { x.checked = !!st.hv4On; x.disabled = !(a && a.hv4); }
+  if (lab && a && a.hv4) {
+    const k = a.hv4.km2[st.anio], t = lab.childNodes[lab.childNodes.length - 1];
+    t.textContent = ` h_v4 (blue; black = removed from H: −${(k[0] - k[1]).toFixed(1)} km²)`;
+  }
+  const bit = { 1990: 1, 2000: 2, 2010: 4, 2020: 8 }[st.anio];
+  const clave = st.hv4On && a && a.hv4 ? st.slug + st.anio : null;
+  if (clave === capaV4clave) return;
+  if (capaV4) { map.removeLayer(capaV4); capaV4 = null; }
+  capaV4clave = clave; if (!clave) return;
+  const slug = st.slug;
+  if (!HV4_IMG[slug]) {
+    HV4_IMG[slug] = await new Promise((ok, mal) => { const im = new Image(); im.onload = () => {
+      const k = document.createElement("canvas"); k.width = im.width; k.height = im.height;
+      const g = k.getContext("2d"); g.drawImage(im, 0, 0); ok(g.getImageData(0, 0, im.width, im.height)); };
+      im.onerror = mal; im.src = `${DATOS_H}${slug}/hv4.png`; });
+  }
+  if (capaV4clave !== clave) return;
+  const D = HV4_IMG[slug], lz = document.createElement("canvas"); lz.width = D.width; lz.height = D.height; lz.className = "pixelado";
+  const cx = lz.getContext("2d"), img = cx.createImageData(D.width, D.height), d = img.data, v = D.data;
+  for (let j = 0; j < v.length; j += 4) {
+    if (v[j + 1] & bit) { d[j] = 15; d[j + 1] = 15; d[j + 2] = 15; d[j + 3] = 255; }
+    else if (v[j] & bit) { d[j] = 40; d[j + 1] = 100; d[j + 2] = 210; d[j + 3] = 255; }
+  }
+  cx.putImageData(img, 0, 0);
+  capaV4 = L.svgOverlay(lz, c.limites, { pane: "hv4", interactive: false, opacity: OPC.hv4 }).addTo(map);
+}
+const ML_IMG = {};
+// transparencia de cada capa (barras .op-capa junto a cada casilla)
+const OPC = { gisd: 0.85, wsf: 0.8, hv2: 0.75, hv4: 0.8, ml: 0.8 };
+function capaDe(k) { return { gisd: capaGH, wsf: capaW, hv2: capaV2, hv4: capaV4, ml: capaM }[k]; }
+document.querySelectorAll(".op-capa").forEach(r => { r.oninput = e => {
+  const k = e.target.dataset.capa; OPC[k] = 1 - e.target.value / 100; const l = capaDe(k); if (l) l.setOpacity(OPC[k]); }; });
+let capaM = null, capaMclave = null;
+async function pintarMl() {
+  // modelo (paso 67d): R = construido, G = agrega sobre H, B = quita de H; bits 1 1990, 2 2000, 4 2010, 8 2020
+  const a = IH && IH.aglos[st.slug], c = ciudad(), x = $("ml-on"), lab = $("ml-lab");
+  const hay = !!(a && a.ml && a.ml.km2[st.anio]);
+  if (x) { x.checked = !!st.mlOn; x.disabled = !hay; }
+  if (lab) {
+    const t = lab.childNodes[lab.childNodes.length - 1];
+    if (hay) { const k = a.ml.km2[st.anio]; t.textContent = ` Region model (green ${k[1].toFixed(1)} km²; pink = H cells it removes −${k[3].toFixed(1)})`; }
+    else t.textContent = a && a.ml ? ` Region model (only for ${a.ml.anios.join(", ")})` : " Region model (not built for this city yet)";
+  }
+  const bit = { 1990: 1, 2000: 2, 2010: 4, 2020: 8 }[st.anio];
+  const clave = st.mlOn && hay ? st.slug + st.anio : null;
+  if (clave === capaMclave) return;
+  if (capaM) { map.removeLayer(capaM); capaM = null; }
+  capaMclave = clave; if (!clave) return;
+  const slug = st.slug;
+  if (!ML_IMG[slug]) {
+    ML_IMG[slug] = await new Promise((ok, mal) => { const im = new Image(); im.onload = () => {
+      const k = document.createElement("canvas"); k.width = im.width; k.height = im.height;
+      const g = k.getContext("2d"); g.drawImage(im, 0, 0); ok(g.getImageData(0, 0, im.width, im.height)); };
+      im.onerror = mal; im.src = `${DATOS_H}${slug}/hml.png?v=${IH.ml_v || 0}`; });
+  }
+  if (capaMclave !== clave) return;
+  const D = ML_IMG[slug], lz = document.createElement("canvas"); lz.width = D.width; lz.height = D.height; lz.className = "pixelado";
+  const cx = lz.getContext("2d"), img = cx.createImageData(D.width, D.height), d = img.data, v = D.data;
+  for (let j = 0; j < v.length; j += 4) {
+    if (v[j + 1] & bit) { d[j] = 170; d[j + 1] = 230; d[j + 2] = 40; d[j + 3] = 255; }
+    else if (v[j] & bit) { d[j] = 20; d[j + 1] = 130; d[j + 2] = 60; d[j + 3] = 255; }
+    else if (v[j + 2] & bit) { d[j] = 240; d[j + 1] = 90; d[j + 2] = 170; d[j + 3] = 255; }
+  }
+  cx.putImageData(img, 0, 0);
+  capaM = L.svgOverlay(lz, c.limites, { pane: "hml", interactive: false, opacity: OPC.ml }).addTo(map);
 }
 let lienzoG = null, capaGH = null, capaGHclave = null;
 function pintarGisd() {
-  pintarWsf();
+  pintarWsf(); pintarHv2(); pintarHv4(); pintarMl();
   // GISD30 tal como viene (estado al empezar de la corrida), en rojo, con su casilla
   const c = ciudad(), P = st.gisdRojo ? PRE[st.slug + st.anio] : null, clave = P ? st.slug + st.anio : null;
   const x = $("gisd-rojo"); if (x) { x.checked = !!st.gisdRojo; x.disabled = false; }
@@ -2881,7 +2997,7 @@ function pintarGisd() {
   const cx = lienzoG.getContext("2d"), img = cx.createImageData(P.w, P.h), d = img.data;
   for (let i = 0, j = 0; i < P.E0.length; i++, j += 4) if (P.E0[i] & EB) { d[j] = 215; d[j + 1] = 25; d[j + 2] = 28; d[j + 3] = 255; }
   cx.putImageData(img, 0, 0);
-  capaGH = L.svgOverlay(lienzoG, c.limites, { pane: "gisdRojo", interactive: false, opacity: 0.85 }).addTo(map);
+  capaGH = L.svgOverlay(lienzoG, c.limites, { pane: "gisdRojo", interactive: false, opacity: OPC.gisd }).addTo(map);
 }
 
 iniciar();
