@@ -3047,18 +3047,57 @@ function v4Panel() {
     + `<tr><td><b>h_v4, built-up</b></td><td>${fmt1(k[1])} km²</td></tr>`
     + `<tr><td colspan="2" style="color:var(--ink3);font-weight:400;text-align:left">Whole map frame. The chart and right panel count inside the boundary.</td></tr>`;
 }
+// cuatro capas en la leyenda, cada una con su color, casilla y transparencia (usuario, 2026-12-18)
+st.ocultas.add("bE");                     // el mapa muestra solo lo construido de h_v4
+map.createPane("v4sale").style.zIndex = 4140; map.getPane("v4sale").style.pointerEvents = "none";
+let v4Sale = false, v4SaleOp = 0.85, capaSale = null, capaSaleClave = null; const SALE_IMG = {};
+async function pintarSale() {
+  const a = IH && IH.aglos[st.slug], c = ciudad(), bit = { 1990: 1, 2000: 2, 2010: 4, 2020: 8 }[st.anio];
+  const clave = v4Sale && a && a.hv4 ? st.slug + st.anio : null;
+  if (clave === capaSaleClave) return;
+  if (capaSale) { map.removeLayer(capaSale); capaSale = null; }
+  capaSaleClave = clave; if (!clave) return;
+  const slug = st.slug;
+  if (!SALE_IMG[slug]) SALE_IMG[slug] = await new Promise((ok, mal) => { const im = new Image(); im.onload = () => {
+    const k = document.createElement("canvas"); k.width = im.width; k.height = im.height;
+    const g = k.getContext("2d"); g.drawImage(im, 0, 0); ok(g.getImageData(0, 0, im.width, im.height)); };
+    im.onerror = mal; im.src = `${DATOS_H}${slug}/hv4.png`; });
+  if (capaSaleClave !== clave) return;
+  const D = SALE_IMG[slug], lz = document.createElement("canvas"); lz.width = D.width; lz.height = D.height; lz.className = "pixelado";
+  const cx = lz.getContext("2d"), img = cx.createImageData(D.width, D.height), d = img.data, v = D.data;
+  for (let j = 0; j < v.length; j += 4) if (v[j + 1] & bit) { d[j] = 0; d[j + 1] = 194; d[j + 2] = 199; d[j + 3] = 255; }
+  cx.putImageData(img, 0, 0);
+  capaSale = L.svgOverlay(lz, c.limites, { pane: "v4sale", interactive: false, opacity: v4SaleOp }).addTo(map);
+}
 const _pintarGisdV4 = pintarGisd;
-pintarGisd = function () { _pintarGisdV4.apply(this, arguments); v4Panel(); };
+pintarGisd = function () { _pintarGisdV4.apply(this, arguments); v4Panel(); pintarSale(); };
+const opDe = k => document.querySelector(`.op-capa[data-capa="${k}"]`);
 const _leyendaV4 = leyenda;
 leyenda = function () {
-  _leyendaV4.apply(this, arguments);
-  const ul = $("leyenda"); if (!ul || st.m !== "reg") return;
-  if (ul.querySelector("[data-clase=xw]")) return;
-  ul.insertAdjacentHTML("beforeend", `<li class="sec">Removed by h_v4</li>` + ["xw", "xa", "xc", "xr", "xg", "xm"].map(c =>
-    `<li><label style="display:flex;align-items:center"><input type="checkbox" data-clase="${c}" ${st.ocultas.has(c) ? "" : "checked"}><i style="background:${RC[c].c}"></i>${RC[c].t.replace("h_v4 removed: ", "")}</label></li>`).join(""));
-  ul.querySelectorAll("input[data-clase^=x]").forEach(x => x.onchange = () => {
-    if (x.checked) st.ocultas.delete(x.dataset.clase); else st.ocultas.add(x.dataset.clase);
-    rapido();
+  _leyendaV4.apply(this, arguments);          // dibuja el grafico de flujos y deja el estado al dia
+  const ul = $("leyenda"); if (!ul) return;
+  const op = id => { const r = id === "h" ? $("opacidad") : id === "sale" ? null : opDe(id); return r ? r.value : Math.round(100 - v4SaleOp * 100); };
+  const it = (id, on, col, txt) => `<li style="display:block"><label style="display:flex;align-items:center"><input type="checkbox" data-v4="${id}" ${on ? "checked" : ""}>`
+    + `<i style="background:${col}"></i>${txt}</label><input type="range" min="0" max="100" value="${op(id)}" data-v4op="${id}" title="Transparency" style="width:100%;margin:2px 0 4px"></li>`;
+  ul.innerHTML = `<li class="sec">Layers · ${st.anio}</li>`
+    + it("h", !st.ocultas.has("bC"), RC.bC.c, "h_v4 · GISD30 corrected (built-up)")
+    + it("gisd", !!st.gisdRojo, "#d7191c", "GISD30 original")
+    + it("wsf", !!st.wsfOn, "#ffd600", "WSF (DLR)")
+    + it("sale", v4Sale, "#00c2c7", "Removed by h_v4 (H had it)")
+    + `<li><label><input type="checkbox" id="perim" ${st.perim ? "checked" : ""}><i style="background:#555;border:2px dashed #fff;box-sizing:border-box"></i>final boundary (v21)</label></li>`;
+  $("perim").onchange = e => { st.perim = e.target.checked; rapido(); };
+  ul.querySelectorAll("[data-v4]").forEach(x => x.onchange = () => {
+    const id = x.dataset.v4, on = x.checked;
+    if (id === "h") { if (on) st.ocultas.delete("bC"); else st.ocultas.add("bC"); rapido(); }
+    else if (id === "gisd") { $("gisd-rojo").checked = on; $("gisd-rojo").dispatchEvent(new Event("change")); }
+    else if (id === "wsf") { $("wsf-amar").checked = on; $("wsf-amar").dispatchEvent(new Event("change")); }
+    else { v4Sale = on; pintarSale(); }
+  });
+  ul.querySelectorAll("[data-v4op]").forEach(r => r.oninput = () => {
+    const id = r.dataset.v4op;
+    if (id === "sale") { v4SaleOp = 1 - r.value / 100; if (capaSale) capaSale.setOpacity(v4SaleOp); return; }
+    const t = id === "h" ? $("opacidad") : opDe(id); if (!t) return;
+    t.value = r.value; t.dispatchEvent(new Event("input"));
   });
 };
 </script>
