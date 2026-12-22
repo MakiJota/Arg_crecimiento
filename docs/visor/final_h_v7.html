@@ -201,6 +201,11 @@ nav button[data-vista="metodos"], nav button[data-vista="resultados"] { display:
 #notas li .txt { white-space: pre-wrap; margin: 2px 0; }
 #notas li a { font-size: 11.5px; cursor: pointer; }
 .leaflet-container.marcando { cursor: crosshair !important; }
+/* la barra flotante es una caja grande sobre el mapa: su fondo vacio tapaba la cruz de los popups y el mapa (usuario,
+   2026-12-22). El fondo deja pasar el raton; solo sus controles lo toman. */
+#flota { pointer-events: none; }
+#flota > * { pointer-events: auto; cursor: default; }
+.leaflet-popup-close-button { cursor: pointer; }
 #notas-casos { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fff4e0; border: 1px solid #f0c27a; border-radius: 6px; padding: 6px 8px; margin-bottom: 10px; font-size: 13px; font-weight: 600; }
 #notas-casos button { margin: 0; padding: 3px 8px; font-size: 12px; }
 #notas li.hecho { opacity: .55; }
@@ -3155,6 +3160,24 @@ async function pintarMasc(id) {
 }
 const _pintarGisdV = pintarGisd;
 pintarGisd = function () { _pintarGisdV.apply(this, arguments); v4Panel(); pintarMasc("sale4"); if (V7) pintarMasc("sale7"); notasCargar(); };
+// las cajas flotantes sobre el mapa (barra #flota, grafico #flota-graf) tapaban la cruz de los popups (usuario, 2026-12-22):
+// al abrir un popup, si algo que no es el popup esta encima de su cruz, se corre el mapa hasta que la cruz quede libre
+function popupLibre(pp, vuelta) {
+  const el = pp.getElement(), cb = el && el.querySelector(".leaflet-popup-close-button");
+  if (!cb || !map.hasLayer(pp) || vuelta > 3) return;
+  const b = cb.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+  const tapa = document.elementsFromPoint(cx, cy).find(x => !el.contains(x));
+  if (!tapa || document.elementsFromPoint(cx, cy).indexOf(tapa) > document.elementsFromPoint(cx, cy).indexOf(cb)) return;
+  let caja = tapa; while (caja.parentElement && caja.parentElement !== map.getContainer()) caja = caja.parentElement;
+  const q = caja.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
+  // abajo de la caja si entra; si no, a su izquierda
+  const dy = q.bottom + 8 - el.getBoundingClientRect().top, dx = el.getBoundingClientRect().right - (q.left - 8);
+  const off = (el.getBoundingClientRect().bottom + dy < m.bottom) ? [0, -dy] : [dx, 0];
+  map.panBy(off, { animate: false });
+  setTimeout(() => popupLibre(pp, vuelta + 1), 30);
+}
+map.on("popupopen", e => setTimeout(() => popupLibre(e.popup, 0), 60));
+document.addEventListener("keydown", e => { if (e.key === "Escape") map.closePopup(); });
 const opDe = k => document.querySelector(`.op-capa[data-capa="${k}"]`);
 const _leyendaV = leyenda;
 leyenda = function () {
@@ -3190,6 +3213,8 @@ leyenda = function () {
 // Cada nota es un caso. Respuestas y "resuelto" son filas nuevas que apuntan al caso (ref): la planilla solo crece.
 const NOTAS = { url: "", filas: [], slug: null, punto: null, marca: null, marcando: false, capa: L.layerGroup().addTo(map) };
 map.createPane("notas").style.zIndex = 4300;
+// las capas de arriba (hv4 4135, notas 4300) quedaban por encima de los popups (700) y tapaban su cruz (usuario, 2026-12-22)
+map.getPane("popupPane").style.zIndex = 5000; map.getPane("tooltipPane").style.zIndex = 4900;
 const notasPend = () => JSON.parse(localStorage.getItem("notas_pendientes") || "[]");
 const notasPendSet = a => localStorage.setItem("notas_pendientes", JSON.stringify(a));
 const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
