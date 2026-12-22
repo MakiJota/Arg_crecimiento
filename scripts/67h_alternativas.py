@@ -26,6 +26,7 @@ DH = os.path.join(RAIZ, "docs", "visor", "datos_h"); DV = os.path.join(RAIZ, "do
 DENS = os.path.join(RAIZ, "final_rules", "cache", "dens")
 ih = json.load(open(os.path.join(DH, "indice_h.json"), encoding="utf-8"))
 BIT = {1990: 1, 2000: 2, 2010: 4, 2020: 8}
+WSF_BIT = {1990: 1, 2000: 2, 2010: 4, 2020: 16}   # wsf.png: 2015 = 8, 2019 = 16 (Pedro, 2026-12-22)
 KN = ["", "rb", "ru", "oo", "rr", "ro", "rf", "of", "ow", "oc", "on", "od", "re", "rx", "fa", "nc", "cd", "ma"]
 RX, ON = KN.index("rx"), KN.index("on")
 arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
@@ -54,7 +55,7 @@ def capas(slug, a):
     for y, b in BIT.items():
         cls = np.fromfile(os.path.join(fr.RUN, slug, "raw", f"{y}_cls.u8"), np.uint8).reshape(Hh, W)
         den = np.fromfile(os.path.join(DENS, f"{slug}_{y}.f32"), np.float32).reshape(Hh, W)
-        sinw = ndimage.uniform_filter(((wsfR & b) > 0).astype(np.float32), WSF_VEN) == 0
+        sinw = ndimage.uniform_filter(((wsfR & WSF_BIT[y]) > 0).astype(np.float32), WSF_VEN) == 0
         ok = ~agua & ~sinw
         base[y] = (v5R & b) > 0
         r3[y] = (cls == RX) & ok

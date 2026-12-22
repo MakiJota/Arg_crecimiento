@@ -29,7 +29,7 @@ DENS = os.path.join(RAIZ, "final_rules", "cache", "dens")
 
 
 def capas_v5(slug, a, umbrales):
-    H, V4, motivo, (Hh, W) = E.capas_v4(slug, a)
+    H, V4, motivo, (Hh, W), _ = E.capas_v4(slug, a)
     cls = {y: np.fromfile(os.path.join(fr.RUN, slug, "raw", f"{y}_cls.u8"), np.uint8).reshape(Hh, W) for y in BIT}
     den = {y: np.fromfile(os.path.join(DENS, f"{slug}_{y}.f32"), np.float32).reshape(Hh, W) for y in BIT}
     out = {}

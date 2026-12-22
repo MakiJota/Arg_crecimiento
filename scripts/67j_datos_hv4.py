@@ -18,7 +18,7 @@ E = mod("e67", "67e_hv4_visor.py")
 CLASE = {1: 18, 2: 19, 5: 20, 6: 21, 7: 22, 4: 23, 3: 24}   # motivo de 67e -> clase del visor
 
 for slug, a in E.ih["aglos"].items():
-    H, V, motivo, (Hh, W) = E.capas_v4(slug, a)
+    H, V, motivo, (Hh, W), _ = E.capas_v4(slug, a)
     for y in E.BIT:
         e = np.array(Image.open(os.path.join(E.DH, slug, f"e_{y}.png")).convert("RGB"))
         sale = H[y] & ~V[y]

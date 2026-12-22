@@ -2,7 +2,7 @@
 #
 # h_v4 = H menos tres remociones (usuario, 2026-12-18: "si no hay nada en WSF, que quede nada; si hay un rio, que sea rio";
 # y los huecos grandes que el censo tapa en Corrientes):
-#   sin_wsf : ninguna celda de WSF Evolution del anio en 11x11 celdas (330 m de lado, 165 m alrededor)
+#   sin_wsf : ninguna celda de WSF del anio (Evolution 1990-2010, WSF 2019 para 2020) en 11x11 celdas (330 m de lado, 165 m alrededor)
 #   agua    : agua de Overture >= 25 % de la celda, o humedal de ESA WorldCover
 #   censo   : relleno por radio censal denso (clase "cd" del motor) en manchas >= 20 ha (8-conexas)
 #   censo_vacio : relleno censal ("cd") sin edificios ni calles de Overture (< 2 % en 3x3 celdas, ~90 m)
@@ -31,7 +31,20 @@ fr = mod("fr", "67_final_rules.py"); M66 = mod("m66", "66_validacion_modelo.py")
 DH = os.path.join(RAIZ, "docs", "visor", "datos_h"); DV = os.path.join(RAIZ, "docs", "visor", "datos_v18")
 IHf = os.path.join(DH, "indice_h.json")
 ih = json.load(open(IHf, encoding="utf-8"))
-BIT = {1990: 1, 2000: 2, 2010: 4, 2020: 8}
+BIT = {1990: 1, 2000: 2, 2010: 4, 2020: 8}       # bits de los anios en hv4.png / e_*.png
+# bits de wsf.png (pasos 57e y 57f): 1990 = 1, 2000 = 2, 2010 = 4, 2015 = 8, 2019 = 16. Para 2020 va WSF 2019.
+# (Pedro, 2026-12-22: antes se usaba BIT y 2020 comparaba contra WSF 2015, y se sacaba lo construido 2015-2020.)
+WSF_BIT = {1990: 1, 2000: 2, 2010: 4, 2020: 8 | 16}   # 2020: WSF 2015 o WSF 2019 (MENSAJES, Pedro, 2026-12-21)
+# Resguardo de Overture en 2020 (Pedro, 2026-12-21, Rpipe/revision_pedro/2026-12-21/metodo/fix.py): las quitas por WSF
+# ("sin WSF a 165 m" aca y "abierto >= 10 ha" en 67k) no sacan una celda con edificio de Overture (en la celda o a <= 10 m)
+# cuando al menos la mitad de su ventana de 9x9 celdas tambien tiene edificio. Repone tejido urbano que WSF no ve.
+RESG_VEN, RESG_FRAC, RESG_ANIOS = 9, 0.5, (2020,)
+
+
+def resguardo(ea, eb):
+    nod = (eb.sum(-1) == 0) & (ea.sum(-1) == 0)                       # sin datos de etiquetas
+    edif = ((ea[..., 0] > 0) | (eb[..., 0] <= 1)) & ~nod                # edificio en la celda o a <= 10 m
+    return edif & (ndimage.uniform_filter(edif.astype(np.float32), RESG_VEN) >= RESG_FRAC)
 KN = ["", "rb", "ru", "oo", "rr", "ro", "rf", "of", "ow", "oc", "on", "od", "re", "rx", "fa", "nc", "cd", "ma"]
 CD = KN.index("cd")
 AGUA_PCT, WSF_VEN = 25, 11
@@ -56,13 +69,14 @@ def capas_v4(slug, a):
     agua = (ea[..., 2] >= AGUA_PCT) | (eb[..., 2] == 7)
     ob = ea[..., 0].astype(np.float32); os_ = ea[..., 1].astype(np.float32)
     vacio = (ndimage.uniform_filter(ob, VACIO_VEN) < VACIO_PCT) & (ndimage.uniform_filter(os_, VACIO_VEN) < VACIO_PCT)
+    resg = resguardo(ea, eb)
     verde0 = (((eb[..., 1] & 4) > 0) | np.isin(eb[..., 2], [3, 4, 5])) & (ea[..., 0] == 0) & (ea[..., 1] == 0)
     H, motivo = {}, {}
     for y, b in BIT.items():
         e = png(os.path.join(DH, slug, f"e_{y}.png"))
         if e.shape[:2] != (Hh, W): raise SystemExit(f"{slug} {y}: grilla {e.shape[:2]} != corrida {(Hh, W)}")
         h = (e[..., 1] & 1) > 0; H[y] = h
-        sinw = ndimage.uniform_filter(((wsfR & b) > 0).astype(np.float32), WSF_VEN) == 0
+        sinw = ndimage.uniform_filter(((wsfR & WSF_BIT[y]) > 0).astype(np.float32), WSF_VEN) == 0
         cls = np.fromfile(os.path.join(fr.RUN, slug, "raw", f"{y}_cls.u8"), np.uint8).reshape(Hh, W)
         lab, n = ndimage.label(cls == CD, OCHO)
         grande = np.zeros(Hh * W, bool)
@@ -79,6 +93,7 @@ def capas_v4(slug, a):
         m = np.zeros((Hh, W), np.uint8)    # 0 queda, 1 sin_wsf, 2 agua, 3 censo, 4 arrastre, 5 censo_vacio, 6 rural, 7 verde
         m[verde] = 7; m[rural] = 6; m[h & (cls == CD) & vacio] = 5
         m[h & grande] = 3; m[h & agua] = 2; m[h & sinw] = 1
+        if y in RESG_ANIOS: m[h & sinw & resg] = 0                     # resguardo de Overture: queda
         motivo[y] = m
     V = {}; ys = sorted(BIT); siguiente = None
     for y in reversed(ys):                                     # sin demoliciones: lo sacado en t sale tambien antes
@@ -86,14 +101,14 @@ def capas_v4(slug, a):
         if siguiente is not None:
             arr = v & ~siguiente; motivo[y][arr] = 4; v &= siguiente
         V[y] = v; siguiente = v
-    return H, V, motivo, (Hh, W)
+    return H, V, motivo, (Hh, W), resg
 
 
 def main():
     t0 = time.time()
     resumen = {}
     for slug, a in ih["aglos"].items():
-        H, V, motivo, (Hh, W) = capas_v4(slug, a)
+        H, V, motivo, (Hh, W), _ = capas_v4(slug, a)
         R = np.zeros((Hh, W), np.uint8); G = np.zeros((Hh, W), np.uint8); km = {}
         for y, b in BIT.items():
             R[V[y]] |= b; G[H[y] & ~V[y]] |= b

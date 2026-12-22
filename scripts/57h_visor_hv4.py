@@ -125,10 +125,13 @@ PANEL = f"""  <aside id="izq">
       </ol>
       <div class="fase">Quitas sobre H</div>
       <ol start="10">
-        <li><b>h_v4 · cinco quitas.</b> Sale de H lo que no tiene WSF a menos de 165 m; agua o humedal; relleno censal sin
-          edificios ni calles de Overture a 90 m; construido rural de Angel (menos del 25 % construido en 1 km²); parques o verde de
-          1 ha o más sin edificios ni calles.</li>
-{PASO_V7}        <li><b>Hacia atrás.</b> Lo que sale en un año sale también en todos los anteriores, para no crear demoliciones.</li>
+        <li><b>h_v4 · cinco quitas.</b> Sale de H lo que no tiene WSF a menos de 165 m (WSF Evolution del año; en 2020, WSF
+          2015 o 2019); agua o humedal; relleno censal sin edificios ni calles de Overture a 90 m; construido rural de Angel (menos
+          del 25 % construido en 1 km²); parques o verde de 1 ha o más sin edificios ni calles.</li>
+{PASO_V7}        <li><b>Resguardo 2020.</b> En 2020 las quitas por WSF no sacan un píxel con edificio de Overture (en el píxel o a
+          10 m o menos) cuando al menos la mitad de su ventana de 9 × 9 píxeles también tiene edificios: es tejido urbano que WSF
+          no llega a ver.</li>
+        <li><b>Hacia atrás.</b> Lo que sale en un año sale también en todos los anteriores, para no crear demoliciones.</li>
       </ol>
       <h3 id="v4-tit">Qué saca cada versión</h3>
       <table id="v4-tabla"></table>

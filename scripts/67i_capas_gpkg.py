@@ -21,16 +21,16 @@ DH = os.path.join(RAIZ, "docs", "visor", "datos_h")
 OUT = os.path.join(RAIZ, "outputs", "final_rules"); os.makedirs(OUT, exist_ok=True)
 BASE = os.path.join(OUT, "capas_por_anio")
 ANIOS = [1990, 2000, 2010, 2020]; BIT = {1990: 1, 2000: 2, 2010: 4, 2020: 8}
-CAPAS = [("gisd30", "e", 0), ("h", "e", 1), ("hv4", "hv4.png", 0), ("hv5", "hv5.png", 0), ("hr3", "hr3.png", 0),
+CAPAS = [("gisd30", "e", 0), ("h", "e", 1), ("hv4", "hv4.png", 0), ("hv7", "hv7.png", 0), ("hv5", "hv5.png", 0), ("hr3", "hr3.png", 0),
          ("hon60", "hon60.png", 0), ("honden", "honden.png", 0), ("hv6", "hv6.png", 0), ("region", "hml.png", 0)]
 R0 = 6378137.0
 X = lambda lo: R0 * math.radians(lo)
 Y = lambda la: R0 * math.log(math.tan(math.pi / 4 + math.radians(la) / 2))
 png = lambda p: np.asarray(Image.open(p).convert("RGB"))
 
-COL = {"gisd30": "#d6271e", "h": "#1f4e79", "hv4": "#2864d2", "hv5": "#0096a0", "hr3": "#e68c14", "hon60": "#9650c8",
+COL = {"gisd30": "#d6271e", "h": "#1f4e79", "hv4": "#2864d2", "hv7": "#ff7f00", "hv5": "#0096a0", "hr3": "#e68c14", "hon60": "#9650c8",
        "honden": "#c83c78", "hv6": "#14783c", "region": "#786e00"}
-NOMBRE = {"gisd30": "GISD30 original", "h": "H final run", "hv4": "h_v4", "hv5": "h_v5 (census >= 10,000)", "hr3": "h_r3 (h_v5, rule 3 off)",
+NOMBRE = {"gisd30": "GISD30 original", "h": "H final run", "hv4": "h_v4", "hv7": "h_v7 (h_v4 + open land >= 10 ha with no WSF)", "hv5": "h_v5 (census >= 10,000)", "hr3": "h_r3 (h_v5, rule 3 off)",
           "hon60": "h_on60 (h_v5, rule 0 at 60 m)", "honden": "h_ondens (h_v5, rule 0 off in dense tracts)", "hv6": "h_v6 (all combined)",
           "region": "Region model"}
 import shutil

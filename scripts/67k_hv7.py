@@ -6,7 +6,8 @@
 #
 # Regla nueva, encima de h_v4 (paso 67e), por anio:
 #   abierto : celdas que GISD30 original NO tiene construidas ese anio, en manchas 4-conexas >= ABIERTO_HA (10 ha)
-#   sin WSF : ninguna celda de WSF (Evolution 1990-2010, 2019 para 2020) en 3x3 celdas (~45 m alrededor)
+#   sin WSF : ninguna celda de WSF (Evolution 1990-2010; 2015 o 2019 para 2020) en 3x3 celdas (~45 m alrededor)
+#   en 2020 no saca las celdas del resguardo de Overture (67e, Pedro 2026-12-21)
 #   saca    : celdas que h_v4 tiene construidas, dentro de "abierto" y "sin WSF"
 # Las celdas que GISD30 ya tenia construidas no se tocan (la regla solo deshace lo que agregaron las reglas).
 # Sin demoliciones: lo que se saca en t se saca tambien antes (motivo 4, arrastre).
@@ -37,15 +38,16 @@ CLASE = {1: 18, 2: 19, 5: 20, 6: 21, 7: 22, 4: 23, 3: 24, 8: 25}     # motivo ->
 
 
 def capas_v7(slug, a):
-    H, V4, motivo, (Hh, W) = E.capas_v4(slug, a)
+    H, V4, motivo, (Hh, W), resg = E.capas_v4(slug, a)
     wsfR = png(os.path.join(DH, slug, "wsf.png"))[..., 0]
     V = {}; ys = sorted(BIT)
     for y in ys:
         g = (png(os.path.join(DH, slug, f"e_{y}.png"))[..., 0] & 1) > 0
         lab, _ = ndimage.label(~g, CUATRO); tam = np.bincount(lab.ravel()); tam[0] = 0
         abierto = (tam >= ABIERTO_HA / 100.0 / a["km_pix"][str(y)]["f"])[lab] & (lab > 0)
-        cerca = ndimage.maximum_filter((wsfR & BIT[y]) > 0, WSF_VEN7)
+        cerca = ndimage.maximum_filter((wsfR & E.WSF_BIT[y]) > 0, WSF_VEN7)
         X = V4[y] & abierto & ~cerca
+        if y in E.RESG_ANIOS: X &= ~resg                 # resguardo de Overture en 2020 (ver 67e)
         motivo[y][X] = 8; V[y] = V4[y] & ~X
     sig = None
     for y in reversed(ys):                       # sin demoliciones

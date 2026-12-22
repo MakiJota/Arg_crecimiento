@@ -5,7 +5,7 @@
 # Entrada (todo ya existe; no descarga nada):
 #   outputs/spot_validacion/<slug>/validacion.sqlite        puntos + ultima etiqueta (built / not built)
 #   docs/visor/datos_h/<slug>/e_<anio>.png                  R bit0 GISD30, G bit0 corregido (H)
-#   docs/visor/datos_h/<slug>/wsf.png                       R bits 1/2/4/8 = WSF 1990/2000/2010/2015
+#   docs/visor/datos_h/<slug>/wsf.png                       R bits 1/2/4/8/16 = WSF 1990/2000/2010/2015/2019 (2020 usa 2019)
 #   docs/visor/datos_v18/<slug>/etiqa.png, etiqb.png        Overture por pixel (paso 21)
 #   docs/visor/datos_v18/<slug>/clase_<anio>.png            clase de GISD30 + radio censal (paso 15)
 #   docs/visor/datos_v18/<slug>/radios.json                 densidad por radio y censo
@@ -29,7 +29,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 VIS = os.path.join(RAIZ, "docs", "visor")
 VAL = os.path.join(RAIZ, "outputs", "spot_validacion")
-WSF_BIT = {1990: 1, 2000: 2, 2010: 4, 2020: 8}
+WSF_BIT = {1990: 1, 2000: 2, 2010: 4, 2020: 16}   # wsf.png: 2015 = 8, 2019 = 16 (Pedro, 2026-12-22)
 CENSO = {1990: "1990", 2000: "2000", 2010: "2010", 2020: "2020"}
 
 
