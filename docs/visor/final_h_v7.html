@@ -174,6 +174,11 @@ body.sin-izq.sin-der main { grid-template-columns: 1fr 0; }
 nav button[data-vista="metodos"], nav button[data-vista="resultados"] { display: none !important; }
 #v4-panel h3 { font-size: 13px; margin: 12px 0 6px; color: var(--head); }
 #v4-panel h3:first-child { margin-top: 0; }
+#izq-ocultar { float: right; font: inherit; font-size: 11.5px; padding: 2px 8px; border: 1px solid #cfcdc6; border-radius: 5px; background: #fff; cursor: pointer; color: var(--ink3); }
+#izq-ocultar:hover { color: var(--ink); border-color: #999; }
+#izq-mostrar { display: none; position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 6000; writing-mode: vertical-rl;
+  font: inherit; font-size: 12px; padding: 10px 4px; border: 1px solid #cfcdc6; border-left: 0; border-radius: 0 6px 6px 0; background: #fff; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+body.sin-izq #izq-mostrar { display: block; }
 #v4-panel ol { padding-left: 18px; margin: 0 0 6px; font-size: 12.5px; line-height: 1.42; color: var(--ink); }
 #v4-panel li { margin-bottom: 6px; }
 #v4-panel .fase { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink3); margin: 10px 0 4px; }
@@ -231,6 +236,7 @@ nav button[data-vista="metodos"], nav button[data-vista="resultados"] { display:
 <main>
   <aside id="izq">
     <div id="v4-panel">
+      <button type="button" id="izq-ocultar" title="Ocultar el panel de reglas">« Ocultar reglas</button>
       <h3>Del GISD30 al mapa final · h_v7</h3>
       <div class="fase">Insumo</div>
       <ol>
@@ -3138,6 +3144,8 @@ st.ocultas.add("bE");                     // el mapa muestra solo lo construido
 const MASC = {
   sale4: { on: false, op: 0.85, col: [0, 194, 199], pane: "v4sale", z: 4140, f: (A, B, j, bit) => A[j + 1] & bit, img: ["hv4.png"] },
   sale7: { on: false, op: 0.9, col: [255, 127, 0], pane: "v7sale", z: 4150, f: (A, B, j, bit) => (A[j] & bit) && !(B[j] & bit), img: ["hv4.png", "hv7.png"] },
+  // mezcla (paso 68c, exploratorio): voto dentro de H o GISD30; logistica fuera solo en 1990 y 2000
+  mix: { on: false, op: 0.75, col: [123, 50, 148], pane: "mezcla", z: 4160, f: (A, B, j, bit) => A[j] & bit, img: ["mix.png"] },
 };
 const IMGD = {};
 const leerImg = url => IMGD[url] || (IMGD[url] = new Promise((ok, mal) => { const im = new Image(); im.onload = () => {
@@ -3146,7 +3154,7 @@ const leerImg = url => IMGD[url] || (IMGD[url] = new Promise((ok, mal) => { cons
 for (const m of Object.values(MASC)) { map.createPane(m.pane).style.zIndex = m.z; map.getPane(m.pane).style.pointerEvents = "none"; }
 async function pintarMasc(id) {
   const m = MASC[id], a = IH && IH.aglos[st.slug], c = ciudad(), bit = { 1990: 1, 2000: 2, 2010: 4, 2020: 8 }[st.anio];
-  const clave = m.on && a && a.hv4 && (id !== "sale7" || a.hv7) ? st.slug + st.anio : null;
+  const clave = m.on && a && a.hv4 && (id !== "sale7" || a.hv7) && (id !== "mix" || a.mix) ? st.slug + st.anio : null;
   if (clave === m.clave) return;
   if (m.capa) { map.removeLayer(m.capa); m.capa = null; }
   m.clave = clave; if (!clave) return;
@@ -3159,7 +3167,7 @@ async function pintarMasc(id) {
   m.capa = L.svgOverlay(lz, c.limites, { pane: m.pane, interactive: false, opacity: m.op }).addTo(map);
 }
 const _pintarGisdV = pintarGisd;
-pintarGisd = function () { _pintarGisdV.apply(this, arguments); v4Panel(); pintarMasc("sale4"); if (V7) pintarMasc("sale7"); notasCargar(); };
+pintarGisd = function () { _pintarGisdV.apply(this, arguments); v4Panel(); pintarMasc("sale4"); if (V7) pintarMasc("sale7"); pintarMasc("mix"); notasCargar(); };
 // las cajas flotantes sobre el mapa (barra #flota, grafico #flota-graf) tapaban la cruz de los popups (usuario, 2026-12-22):
 // al abrir un popup, si algo que no es el popup esta encima de su cruz, se corre el mapa hasta que la cruz quede libre
 function popupLibre(pp, vuelta) {
@@ -3178,6 +3186,14 @@ function popupLibre(pp, vuelta) {
 }
 map.on("popupopen", e => setTimeout(() => popupLibre(e.popup, 0), 60));
 document.addEventListener("keydown", e => { if (e.key === "Escape") map.closePopup(); });
+// ocultar / mostrar el panel de reglas (usuario, 2026-12-27): usa la misma casilla "Left panel" de la barra
+(function () {
+  const cb = $("ver-izq"), b = document.createElement("button");
+  b.type = "button"; b.id = "izq-mostrar"; b.textContent = "Reglas »"; b.title = "Mostrar el panel de reglas";
+  document.querySelector("main").appendChild(b);
+  const poner = on => { cb.checked = on; cb.onchange(); };
+  $("izq-ocultar").onclick = () => poner(false); b.onclick = () => poner(true);
+})();
 const opDe = k => document.querySelector(`.op-capa[data-capa="${k}"]`);
 const _leyendaV = leyenda;
 leyenda = function () {
@@ -3192,6 +3208,7 @@ leyenda = function () {
     + it("wsf", !!st.wsfOn, "#ffd600", "WSF (DLR)")
     + it("sale4", MASC.sale4.on, "rgb(0,194,199)", "Sacado por h_v4 (H lo tenía)")
     + (V7 ? it("sale7", MASC.sale7.on, "rgb(255,127,0)", "Sacado además por h_v7") : "")
+    + it("mix", MASC.mix.on, "rgb(123,50,148)", st.anio <= 2000 ? "Mezcla (prueba): voto en la ciudad + logística afuera" : "Mezcla (prueba): voto en la ciudad (sin logística en " + st.anio + ")")
     + `<li><label><input type="checkbox" id="perim" ${st.perim ? "checked" : ""}><i style="background:#555;border:2px dashed #fff;box-sizing:border-box"></i>límite final (v21)</label></li>`;
   $("perim").onchange = e => { st.perim = e.target.checked; rapido(); };
   ul.querySelectorAll("[data-v4]").forEach(x => x.onchange = () => {
