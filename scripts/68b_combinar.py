@@ -32,6 +32,8 @@ DH, DV, DENS, SAL = W68.DH, W68.DV, W68.DENS, W68.SAL
 VAL = os.path.join(RAIZ, "outputs", "spot_validacion")
 png = W68.png; BIT, WSF_BIT = W68.BIT, W68.WSF_BIT
 R_VEC = 5   # radio del vecindario en celdas (~150 m)
+UMBRAL = float(sys.argv[sys.argv.index("--umbral") + 1]) if "--umbral" in sys.argv else 0.5   # p desde la que la logistica dice construido
+MEZCLA = "mix (vote in city + logistic outside)"
 
 
 def fraccion(m, r):
@@ -135,7 +137,8 @@ def main():
         for s in np.unique(slug):
             te = slug == s; m = mk()
             kw = {"logisticregression__sample_weight": w[~te]} if nm == "logistic" else {"sample_weight": w[~te]}
-            m.fit(X[~te], y[~te], **kw); out[te] = m.predict(X[te]).astype(bool)
+            m.fit(X[~te], y[~te], **kw)
+            out[te] = (m.predict_proba(X[te])[:, 1] >= UMBRAL) if nm == "logistic" else m.predict(X[te]).astype(bool)
         pred["model: " + nm] = out
         print(f"{nm}: listo ({time.time() - t0:.0f} s)", flush=True)
     # puntos con todas las predicciones, para el analisis de abajo y para revisar a mano
@@ -143,6 +146,9 @@ def main():
     with open(os.path.join(SAL, "combinar_puntos.csv"), "w", newline="", encoding="utf-8") as fh:
         wr = csv.writer(fh); wr.writerow(["caso", "estrato", "y", "peso"] + list(pred))
         for i in range(len(y)): wr.writerow([caso[i], filas[i]["estrato"], int(y[i]), round(w[i], 5)] + [int(pred[c][i]) for c in pred])
+    # la mezcla del visor (paso 68c): voto dentro de H o GISD30, logistica (dejando la ciudad afuera) fuera
+    dentro = pred["H"] | pred["GISD30"]
+    pred[MEZCLA] = np.where(dentro, pred["voto(h_v7,W_edge,H)"], pred["model: logistic"])
     arbol = DecisionTreeClassifier(max_depth=3, min_samples_leaf=40, random_state=0).fit(X, y, sample_weight=w)
 
     # tablas
@@ -152,7 +158,10 @@ def main():
          f"{km_total:,.0f} km² of SPOT frame in all. Each point weighs its stratum's km² in the frame divided by the labelled "
          "points in that stratum, so errors read as km² of the frame (Olofsson et al. 2014). **Total error** = km² wrongly built "
          "+ km² missed; that is the number to bring down. Models are scored leaving one city out: trained on the other cities, "
-         "measured on the one left out. Drawn polygons are not used (not a random sample, no stratum weight).", "",
+         "measured on the one left out. Drawn polygons are not used (not a random sample, no stratum weight). "
+         f"The logistic model calls a cell built from p ≥ {UMBRAL:.2f}. The **mix** is the viewer's test layer (step 68c): "
+         "the vote inside H or GISD30, the logistic model outside; its inside/outside split was chosen after seeing these "
+         "results, so its gain is a little optimistic.", "",
          "## All cases, weighted", "",
          "| Layer | Wrongly built km² | Missed km² | Total error km² | Weighted accuracy | Unweighted right |",
          "|---|---|---|---|---|---|"]
@@ -161,7 +170,7 @@ def main():
         fb, om = puntaje(y, v, w); res.append((fb + om, c, fb, om, (v == y).mean()))
     for tot, c, fb, om, uw in sorted(res):
         L.append(f"| {c} | {fb:,.1f} | {om:,.1f} | **{tot:,.1f}** | {100 * (1 - tot / km_total):.2f} % | {100 * uw:.1f} % |")
-    mejores = [c for _, c, *_ in sorted(res)[:6]] + [c for c in ("h_v7", "W_edge", "H") if c not in [r[1] for r in sorted(res)[:6]]]
+    mejores = [c for _, c, *_ in sorted(res)[:6]] + [c for c in (MEZCLA, "h_v7", "W_edge", "H") if c not in [r[1] for r in sorted(res)[:6]]]
     L += ["", "## Total error km² by case (best layers)", "", "| Case | Frame km² | " + " | ".join(mejores) + " |",
           "|---|---|" + "---|" * len(mejores)]
     for cs in sorted(np.unique(caso)):

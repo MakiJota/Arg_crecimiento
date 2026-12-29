@@ -19,7 +19,7 @@ Base de datos, UNA POR AGLOMERADO: outputs/spot_validacion/<slug>/validacion.sql
   etiquetas historial completo: cada etiqueta o cambio es una fila nueva (punto, etiqueta, nota,
             etiquetador, fecha SPOT mirada, cuando). Vale la ultima de cada punto.
 Cada vez que se guarda una etiqueta se reexporta Rpipe/validacion/<slug>/*.csv (chico, versionable:
-puntos, estratos, etiquetas vigentes e historial). Si se pierde la base, esos CSV la reconstruyen.
+puntos, estratos, etiquetas vigentes, historial y poligonos). Si se pierde la base, esos CSV la reconstruyen.
 
 Agregar puntos despues: otro `muestra` con el mismo slug y anio agrega un LOTE nuevo, aleatorio
 dentro de cada estrato y sin repetir celdas. Los pesos no cambian mientras no cambie el marco
@@ -91,6 +91,9 @@ def vigentes(con, anio=None):
     return [dict(r) for r in con.execute(q, (anio,) if anio else ())]
 
 
+POL_COLS = ["id", "anio", "etiqueta", "wkt", "punto", "fecha_spot", "celdas", "etiquetador", "cuando", "borrado", "puntos"]
+
+
 def exportar(slug):
     con = db(slug)
     os.makedirs(f"{CSVS}/{slug}", exist_ok=True)
@@ -110,6 +113,7 @@ def exportar(slug):
            ["id", "anio", "etiqueta", "nota", "etiquetador", "fecha_spot", "cuando"])
     volcar("historial.csv", [dict(r) for r in con.execute("SELECT * FROM etiquetas ORDER BY id")],
            ["id", "punto", "etiqueta", "nota", "etiquetador", "fecha_spot", "cuando"])
+    volcar("poligonos.csv", [dict(r) for r in con.execute("SELECT * FROM poligonos ORDER BY id")], POL_COLS)
     con.close()
 
 
@@ -255,6 +259,10 @@ def cmd_importar(A):
         con.execute("INSERT INTO lotes VALUES (?,?,?,?,?)", [r[k] for k in ("lote", "anio", "semilla", "n", "creado")])
     for r in leer("historial.csv"):
         con.execute("INSERT INTO etiquetas VALUES (?,?,?,?,?,?,?)", [r[k] for k in ("id", "punto", "etiqueta", "nota", "etiquetador", "fecha_spot", "cuando")])
+    if os.path.exists(f"{CSVS}/{A.slug}/poligonos.csv"):                # poligonos de entrenamiento (desde 2026-12-29)
+        for r in leer("poligonos.csv"):
+            con.execute(f"INSERT INTO poligonos ({', '.join(POL_COLS)}) VALUES ({', '.join('?' * len(POL_COLS))})",
+                        [r[k] if r[k] != "" else None for k in POL_COLS])
     con.commit(); con.close()
     print("ok: reconstruida", ruta)
 
@@ -277,15 +285,27 @@ def capas_extra(slug, anio):
     a, _, (W, Hh), lim = grilla(slug)
     e_ = np.array(Image.open(f"{H}/{slug}/e_{anio}.png")).astype(np.uint8)
     G = (e_[..., 0] & 1).astype(bool) & lim; C = (e_[..., 1] & 1).astype(bool) & lim
-    for k, f in (("hv4", "hv4.png"), ("region", "hml.png")):
+    # estratos en todo el limite, como en `muestra` (dist_km 1.0), para pasar los km2 de cada capa al marco SPOT
+    from scipy import ndimage
+    lado_m = math.sqrt(a["km_pix"][str(anio)]["f"]) * 1000
+    d_m = ndimage.distance_transform_edt(~C) * lado_m
+    est = np.zeros(G.shape, np.uint8)
+    est[G & C] = 1; est[C & ~G] = 2; est[G & ~C] = 3
+    est[~G & ~C & lim & (d_m <= 1000)] = 4; est[~G & ~C & lim & (d_m > 1000)] = 5
+    # h_v4 y el modelo por region solo sacan celdas de H; la mezcla (paso 68c) tambien suma fuera de H
+    # WSF Evolution crudo del anio (wsf.png R: 1/2/4 = 1990/2000/2010; 8 = 2015, 16 = 2019; en 2020 vale 2015 o 2019)
+    WSF_B = {1990: 1, 2000: 2, 2010: 4, 2020: 8 | 16}
+    for k, f, sub_h in (("wsf", "wsf.png", False), ("hv4", "hv4.png", True), ("hv7", "hv7.png", True), ("region", "hml.png", True),
+                        ("mix", "mix.png", False)):
         ruta = f"{H}/{slug}/{f}"
         if not os.path.exists(ruta):
             continue
-        M = (np.array(Image.open(ruta).convert("RGB"))[..., 0] & b) > 0
-        if not (M & C).any() and C.any():
-            continue                      # el modelo por region no tiene ese anio
-        out[k] = M & C
-        extra_frac[k] = {1: (M & C & G).sum() / max((C & G).sum(), 1), 2: (M & C & ~G).sum() / max((C & ~G).sum(), 1)}
+        M = (np.array(Image.open(ruta).convert("RGB"))[..., 0] & (WSF_B[int(anio)] if k == "wsf" else b)) > 0
+        M = M & C if sub_h else M & lim
+        if not M.any() and C.any():
+            continue                      # la capa no tiene ese anio
+        out[k] = M
+        extra_frac[k] = {h: (M & (est == h)).sum() / max((est == h).sum(), 1) for h in range(1, 6)}
     return out
 
 
@@ -304,7 +324,7 @@ def estimar(con, slug, anio):
         return None, f"0 de {n_total} puntos etiquetados"
     p["ref"] = (p.etiqueta == "built").astype(int)
     Nh = e.pixeles_marco
-    # capas extra, ambas subconjuntos de H (solo sacan celdas): h_v4 (paso 67e) y modelo por region solo-quitar (67q --region)
+    # capas extra: h_v4 (paso 67e) y modelo por region solo-quitar (67q --region), subconjuntos de H; mezcla (68c), no
     extra = capas_extra(slug, anio)
     for k_, M_ in extra.items():
         p[k_] = M_[p.fila.astype(int).values, p.col.astype(int).values].astype(int)
@@ -342,7 +362,7 @@ def estimar(con, slug, anio):
         k_mapa = (1, 3) if capa == "gisd30" else (1, 2)
         km2_mapa = float(sum(e.km2_marco[h] for h in k_mapa))
         if capa in extra:   # parte de H que la capa conserva en cada estrato, medida en todo el limite, llevada al marco SPOT
-            km2_mapa = float(sum(e.km2_marco[h] * extra_frac[capa][h] for h in (1, 2)))
+            km2_mapa = float(sum(e.km2_marco[h] * extra_frac[capa][h] for h in e.index if h in extra_frac[capa]))
         J["capas"][capa] = dict(exactitud_global=oa[0], exactitud_global_se=oa[1], usuario_construido=ua[0],
                                 usuario_construido_se=ua[1], productor_construido=pa[0],
                                 productor_construido_se=pa[1], km2_mapa=km2_mapa)
@@ -757,19 +777,22 @@ class Manejador(BaseHTTPRequestHandler):
                     exportar(d["slug"])
                 return self.enviar({"ok": True, "deshecho": r["id"] if r else None, "resumen": tot, "puntos": vueltos, "lista": lista})
             if u.path == "/api/modelo_rapido":
-                # prueba rapida de la regresion logistica (paso 67q) con todas las etiquetas y poligonos de todas las ciudades
+                # usuario, 2026-12-27: el modelo de la herramienta es la mezcla (pasos 68b y 68c), no la prueba 67q.
+                # Prueba: 68b con todas las etiquetas (error ponderado por estrato, dejando una ciudad afuera).
+                # Mapa: ademas 68c, que rehace la capa mix.png del visor para los 31 aglomerados (unos 20 min).
                 if not _MODELO.acquire(blocking=False):
                     return self.enviar({"error": "the model test is already running"}, codigo=409)
                 try:
                     import subprocess
-                    r = subprocess.run([sys.executable, os.path.join("scripts", "67q_logistica_rapida.py")] + (["--mapas"] if d.get("mapas") else [])
-                                       + ["--umbral", str(min(max(float(d.get("umbral", 0.5)), 0.05), 0.95))],
-                                       capture_output=True,
-                                       text=True, encoding="utf-8", errors="replace", timeout=1800,
-                                       env=dict(os.environ, PYTHONIOENCODING="utf-8"))
-                    if r.returncode != 0:
-                        return self.enviar({"error": (r.stderr or r.stdout)[-1500:]}, codigo=500)
-                    md = open(os.path.join("final_rules", "RAPIDO.md"), encoding="utf-8").read()
+                    um = ["--umbral", str(min(max(float(d.get("umbral", 0.5)), 0.05), 0.95))]
+                    pasos = ["68b_combinar.py"] + (["68c_mezcla_capa.py"] if d.get("mapas") else [])
+                    for paso in pasos:
+                        r = subprocess.run([sys.executable, os.path.join("scripts", paso)] + um, capture_output=True,
+                                           text=True, encoding="utf-8", errors="replace", timeout=3600,
+                                           env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+                        if r.returncode != 0:
+                            return self.enviar({"error": f"{paso}: " + (r.stderr or r.stdout)[-1500:]}, codigo=500)
+                    md = open(os.path.join("explorar_wsf", "COMBINAR.md"), encoding="utf-8").read()
                     return self.enviar({"ok": True, "md": md})
                 finally:
                     _MODELO.release()

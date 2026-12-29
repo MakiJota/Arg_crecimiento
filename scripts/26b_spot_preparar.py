@@ -84,6 +84,10 @@ for t in sorted(glob.glob(f"{georef}/*_coreg.tif")):
         por_fecha.setdefault(m.group(1), []).append(os.path.abspath(t))
 for fe, ts in por_fecha.items():
     vrt = f"{georef}/mosaico_{fe}.vrt"
-    gdal.BuildVRT(vrt, ts, srcNodata=0, VRTNodata=0)
+    gdal.BuildVRT(vrt, ts, srcNodata=0, VRTNodata=0).FlushCache()
+    # rutas relativas a la carpeta del VRT (2026-12-29): asi el mosaico sirve copiado a otra computadora
+    txt = open(vrt, encoding="utf-8").read()
+    txt = re.sub(r'<SourceFilename relativeToVRT="0">[^<]*[\\/]([^\\/<]+)<', r'<SourceFilename relativeToVRT="1">\1<', txt)
+    open(vrt, "w", encoding="utf-8").write(txt)
     print(f"  mosaico_{fe}.vrt: {len(ts)} escenas")
 print(f"ok: {len(por_fecha)} mosaicos en {georef}/ -> siguiente: 65_validacion.py muestra --slug {A.slug} --anio {A.anio}")

@@ -13,7 +13,7 @@
 #
 # Salida: docs/visor/datos_h/<slug>/mix.png (R: bits 1/2/4/8 = 1990/2000/2010/2020) y indice_h.json aglos[slug].mix.km2
 # ({anio: [h_v7, mezcla]} dentro del limite). El visor (57h) la muestra como capa de la leyenda.
-# Uso: python scripts/68c_mezcla_capa.py [--slugs a,b]
+# Uso: python scripts/68c_mezcla_capa.py [--slugs a,b] [--umbral 0.5]   (--umbral: p desde la que la logistica dice construido)
 import importlib.util, json, os, sys, time
 import numpy as np
 from PIL import Image
@@ -45,7 +45,7 @@ def main():
                 Xm = np.column_stack([C[k].ravel()[j].astype(np.float32) if k in C else
                                       (V[k].ravel()[j].astype(np.float32) if k in V else np.full(len(j), float(anio == 2000), np.float32))
                                       for k in FEAT])
-                out.ravel()[j[mod.predict_proba(Xm)[:, 1] >= 0.5]] = True
+                out.ravel()[j[mod.predict_proba(Xm)[:, 1] >= B.UMBRAL]] = True
             out &= lim
             if prev is not None: out |= prev
             prev = out

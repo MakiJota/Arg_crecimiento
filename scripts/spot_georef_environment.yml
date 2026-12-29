@@ -1,0 +1,23 @@
+# Environment for 26_spot_georef.py (SPOT 1A georeferencing against Landsat 1990), the SPOT tool (65) and the
+# mix steps (68-68d; scikit-learn and pillow added 2026-12-29).
+#   mamba env create -f Rpipe/scripts/spot_georef_environment.yml
+name: spot_georef
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - gdal
+  - rasterio
+  - numpy
+  - pandas
+  - geopandas
+  - shapely
+  - pyproj
+  - scipy
+  - matplotlib
+  - arosics
+  - pystac-client
+  - planetary-computer
+  - requests
+  - scikit-learn
+  - pillow

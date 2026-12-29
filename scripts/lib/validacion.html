@@ -81,6 +81,7 @@
   <label>Show <select id="filtro">
     <option value="todos">all points</option><option value="sin">unlabelled</option>
     <option value="unsure">unsure</option><option value="hechos">labelled</option></select></label>
+  <label title="Your initials: saved with every label and polygon">Labeller <input id="quien" size="4" maxlength="8"></label>
   <div class="prog"><div class="bar"><i id="barra" style="width:0"></i></div><span id="cuenta"></span></div>
 </header>
 <main>
@@ -118,10 +119,10 @@
           <button id="guardar" class="fuerte">Save</button> <button id="sigcaso">next agglomeration · year ⇥</button>
           <button id="ampliar">+100 points for this year</button>
           <button id="ampliarLejos" title="Points only where neither layer sees built-up: 60 within 1 km of the corrected built-up, 40 beyond. These areas are large, so they carry almost all the uncertainty of the built-up km² estimate.">+100 near &amp; far points</button>
-          <button id="modeloBtn" title="Quick test of the logistic regression with ALL labels and polygons of all cities (about half a minute). Each city is scored by a model that never saw it.">▶ test the model</button>
+          <button id="modeloBtn" title="Scores the mix (vote in the city + logistic outside) against GISD30, H, h_v4, h_v7 and other combinations, with ALL labels of all cities, weighted by stratum (about 3 minutes). The logistic model is scored on each city by a model that never saw it. Polygons are not used.">▶ test the model</button>
           <label title="How sure the model must be to call a cell built. Higher = fewer cells wrongly called built, more real built-up missed.">bar for built
             <select id="umbral"><option value="0.5">0.5</option><option value="0.6">0.6</option><option value="0.7">0.7</option><option value="0.8">0.8</option></select></label>
-          <button id="mapaBtn" title="Same test, then rebuilds the ML layer of the viewer (final_rules_h.html) for every labelled city and year with all labels and polygons (1–3 minutes). Reload the viewer afterwards.">▶ update ML map</button>
+          <button id="mapaBtn" title="Same test, then rebuilds the mix layer of the viewer (final_h_v7.html, purple 'Mezcla') for all 31 agglomerations and years with all labels (about 20 minutes). It rewrites docs/visor/datos_h/<slug>/mix.png on this computer only.">▶ update ML map</button>
           <button id="borrarSin" title="Remove this year's points that have no label from the sample (kept in a backup table). The estimates already leave unlabelled points out, so they do not change.">delete unlabelled points</button></span>
         <label><input type="checkbox" id="avanzar" checked> jump to next unlabelled after labelling</label>
       </div>
@@ -262,7 +263,7 @@ function ir(k) {
 }
 async function etiquetar(e, quedarse) {
   const p = vis[i]; if (!p) return;
-  const quien = localStorage.getItem("val_quien") || "JC";
+  const quien = quienEs();
   try {
     const r = await api("/api/etiqueta", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ slug: cur.slug, id: p.id, etiqueta: e, nota: $("nota").value, etiquetador: quien, fecha_spot: fecha }) });
@@ -303,9 +304,10 @@ function pintarStats(J) {
   if (!J) { el.innerHTML = "<h3>Results</h3><p class='nota'>No labelled points yet (unsure points are left out).</p>"; return; }
   const g = J.capas.gisd30, c = J.capas.corregido, cg = J.conteos.gisd30, cc = J.conteos.corregido, ch = J.cambios;
   const ORDEN = J.capas_orden || ["gisd30", "corregido"];
-  const NOM = { gisd30: "GISD30", corregido: "Your corrected GISD30 (H)", hv4: "h_v4 (H minus no-WSF and water)",
-                region: "Region model, only removes (saw this city's labels)" };
-  const NOMC = { gisd30: "GISD30", corregido: "H", hv4: "h_v4", region: "Region model" };
+  const NOM = { gisd30: "GISD30", corregido: "Your corrected GISD30 (H)", wsf: "WSF Evolution (DLR), raw", hv4: "h_v4 (H minus no-WSF and water)", hv7: "h_v7 (h_v4 minus big open land with no WSF)",
+                region: "Region model, only removes (saw this city's labels)",
+                mix: "Mix (test): vote in the city + logistic outside (saw these labels)" };
+  const NOMC = { gisd30: "GISD30", corregido: "H", wsf: "WSF", hv4: "h_v4", hv7: "h_v7", region: "Region model", mix: "Mix" };
   const k1 = v => v.toLocaleString("en", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   const dif = v => (v > 0 ? "+" : "−") + k1(Math.abs(v)) + " km²";
   const ok = x => x.acierto_construido + x.acierto_no;
@@ -465,7 +467,7 @@ function pintarDibujo() {
 function aplicarPuntos(lista, cuando) {
   // refleja en pantalla las etiquetas que el servidor puso a puntos de la muestra (poligono o deshacer)
   if (!lista.length) return;
-  const quien = localStorage.getItem("val_quien") || "JC";
+  const quien = quienEs();
   for (const c of lista) {
     const p = puntos.find(q => q.id === c.id); if (!p) continue;
     p.etiqueta = c.etiqueta || null; p.nota = c.nota; p.cuando = cuando;
@@ -515,7 +517,7 @@ async function cerrarPoligono(etiqueta) {
   try {
     const r = await api("/api/poligono", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ slug: cur.slug, id: img.dataset.punto, lado: +img.dataset.lado, fecha: img.dataset.fecha, vertices: dib.pts,
-                             etiqueta, etiquetador: localStorage.getItem("val_quien") || "JC" }) });
+                             etiqueta, etiquetador: quienEs() }) });
     dib = null; modoDibujo(false); POLS = r.lista;
     await pintarGuardados();
     aplicarPuntos(r.puntos.map(q => ({ id: q.id, etiqueta, nota: `from polygon #${r.id}` })), r.cuando);
@@ -579,12 +581,12 @@ function mdHtml(md) {
 }
 async function correrModelo(mapas) {
   const b = $(mapas ? "mapaBtn" : "modeloBtn"), el = $("modelo"), t0 = b.textContent;
-  $("modeloBtn").disabled = $("mapaBtn").disabled = true; b.textContent = mapas ? "updating the ML map… (1–3 min)" : "testing the model… (~30 s)";
-  el.hidden = false; el.innerHTML = `<p class="nota">Running the logistic test with all labels and polygons${mapas ? ", then rebuilding the ML map of every labelled city and year" : ""}… (the first run after new labels in a city loads its layers and takes a little longer)</p>`;
+  $("modeloBtn").disabled = $("mapaBtn").disabled = true; b.textContent = mapas ? "updating the mix map… (~20 min)" : "testing the model… (~3 min)";
+  el.hidden = false; el.innerHTML = `<p class="nota">Scoring the mix and the other layers with all labels${mapas ? ", then rebuilding the mix layer for all 31 agglomerations" : ""}…</p>`;
   try {
     const r = await api("/api/modelo_rapido", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mapas, umbral: +$("umbral").value }) });
-    el.innerHTML = mdHtml(r.md) + `<p class="nota">Your current city · year is highlighted. Also saved to Rpipe/final_rules/RAPIDO.md.` +
-      (mapas ? " <strong>ML map updated</strong>: reload final_rules_h.html (Ctrl+F5) and tick ML." : "") + `</p>`;
+    el.innerHTML = mdHtml(r.md) + `<p class="nota">Your current city · year is highlighted. Also saved to Rpipe/explorar_wsf/COMBINAR.md.` +
+      (mapas ? " <strong>Mix map updated</strong> (local): open docs/visor/final_h_v7.html through a local server, or push it, and tick Mezcla." : "") + `</p>`;
     el.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) { el.innerHTML = `<p class="err">Model run failed: ${e.message.replace(/</g, "&lt;")}</p>`; }
   $("modeloBtn").disabled = $("mapaBtn").disabled = false; b.textContent = t0;
@@ -594,6 +596,15 @@ $("umbral").onchange = () => localStorage.setItem("val_umbral", $("umbral").valu
 $("modeloBtn").onclick = () => correrModelo(false);
 $("mapaBtn").onclick = () => correrModelo(true);
 cargarAglos().catch(e => { $("vacio").textContent = "Could not reach the server: " + e.message; });
+
+// initials of whoever labels (2026-12-29): kept in this browser, default JC
+function quienEs() { return (localStorage.getItem("val_quien") || "JC").trim() || "JC"; }
+(function () {
+  const q = document.getElementById("quien"); if (!q) return;
+  q.value = quienEs();
+  q.addEventListener("change", () => { const v = q.value.trim().toUpperCase(); localStorage.setItem("val_quien", v || "JC"); q.value = quienEs(); });
+  q.addEventListener("keydown", ev => ev.stopPropagation());   // typing initials must not trigger the label shortcuts
+})();
 </script>
 </body>
 </html>
