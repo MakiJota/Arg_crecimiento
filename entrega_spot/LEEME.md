@@ -40,8 +40,14 @@ Y después `"$P/python.exe" scripts/<paso>.py`. En el resto de esta guía, `pyth
 
 ### 2. Datos que no están en git
 
-Jonathan te pasa aparte un zip, `datos_spot_mezcla.zip`, de unos 3 GB. Descomprimilo **dentro de `Rpipe/`**, respetando
-las carpetas. Trae:
+Los datos pesados (unos 3 GB) están en un **release privado de este repo**, `datos-spot-2026-12-29`: solo los ve quien
+tiene acceso al repo. Los baja y los deja en su carpeta, dentro de `Rpipe/`, el paso 69:
+
+    gh auth login                              # una vez, con tu cuenta de GitHub (o un token en GH_TOKEN)
+    python scripts/69_bajar_datos_spot.py      # todo; --listar muestra las partes, --partes spot_salta,visor_datos_h baja algunas
+
+Controla el sha256 de cada parte y, si se corta, al volver a correrlo retoma: no baja de nuevo lo que ya está. Los zips
+pasan por `raw/_descargas/` y se borran al instalar. Deja:
 
 - `raw/spot/<ciudad>/<año>/georef/`: escenas SPOT ya georreferenciadas (`*_coreg.tif`) y sus mosaicos
   (`mosaico_<fecha>.vrt`). Salta 1990 viene en `raw/spot/salta/georef/`. Los VRT usan rutas relativas y funcionan
